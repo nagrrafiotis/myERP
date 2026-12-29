@@ -12,6 +12,7 @@ import PayrollScanDialog from "@/components/payroll/PayrollScanDialog";
 import APDScanDialog from "@/components/payroll/APDScanDialog";
 import GeneralExpensesTable from "@/components/company-expenses/GeneralExpensesTable";
 import GeneralIncomeTable from "@/components/company-expenses/GeneralIncomeTable";
+import CombinedFinancesTable from "@/components/company-expenses/CombinedFinancesTable";
 import CashRegisterCard from "@/components/company-expenses/CashRegisterCard";
 import BankTransactionsTable from "@/components/bank/BankTransactionsTable";
 import ReconciliationPanel from "@/components/bank/ReconciliationPanel";
@@ -167,9 +168,10 @@ export default function Payroll() {
           </Button>
         </div>
 
-        <Tabs defaultValue="payroll">
+        <Tabs defaultValue="all">
           <div className="sticky top-16 lg:top-0 z-30 bg-[#fafafa] pb-4 pt-1 mb-2 overflow-x-auto">
             <TabsList className="w-max min-w-full">
+              <TabsTrigger value="all" className="whitespace-nowrap">Όλα</TabsTrigger>
               <TabsTrigger value="payroll" className="whitespace-nowrap">Payroll Expenses</TabsTrigger>
               <TabsTrigger value="general" className="whitespace-nowrap">General Expenses</TabsTrigger>
               <TabsTrigger value="income" className="whitespace-nowrap">Income</TabsTrigger>
@@ -177,6 +179,11 @@ export default function Payroll() {
               <TabsTrigger value="reconciliation" className="whitespace-nowrap">Αντιστοίχιση</TabsTrigger>
             </TabsList>
           </div>
+
+          {/* ── COMBINED TAB ── */}
+          <TabsContent value="all">
+            <CombinedFinancesTable />
+          </TabsContent>
 
           {/* ── PAYROLL TAB ── */}
           <TabsContent value="payroll">

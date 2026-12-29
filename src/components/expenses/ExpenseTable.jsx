@@ -141,8 +141,8 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
               <ResizableHeader width={widths.payee} onResize={w => setColumnWidth("payee", w)} onAutoFit={() => autoFitByHeader("payee")} className="bg-gray-50" dataColumn="payee"><SortableHeader label="Payee" field="payee" sortField={sortField} sortDirection={sortDirection} onSort={onSort} /></ResizableHeader>
               <ResizableHeader width={widths.description} onResize={w => setColumnWidth("description", w)} onAutoFit={() => autoFitByHeader("description")} className="bg-gray-50" dataColumn="description"><SortableHeader label="Description" field="description" sortField={sortField} sortDirection={sortDirection} onSort={onSort} /></ResizableHeader>
               <ResizableHeader width={widths.paymentSource} onResize={w => setColumnWidth("paymentSource", w)} onAutoFit={() => autoFitByHeader("paymentSource")} className="bg-gray-50" dataColumn="paymentSource"><SortableHeader label="Payment Source" field="payment_source" sortField={sortField} sortDirection={sortDirection} onSort={onSort} /></ResizableHeader>
-              <ResizableHeader width={widths.amount} onResize={w => setColumnWidth("amount", w)} onAutoFit={() => autoFitByHeader("amount")} align="right" className="bg-gray-50" dataColumn="amount"><SortableHeader label="Amount" field="amount" sortField={sortField} sortDirection={sortDirection} onSort={onSort} align="right" /></ResizableHeader>
-              <TableHead className="w-10 bg-gray-50"></TableHead>
+              <ResizableHeader width={widths.amount} onResize={w => setColumnWidth("amount", w)} onAutoFit={() => autoFitByHeader("amount")} align="right" className="bg-gray-50 sticky right-10 z-20 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]" dataColumn="amount"><SortableHeader label="Amount" field="amount" sortField={sortField} sortDirection={sortDirection} onSort={onSort} align="right" /></ResizableHeader>
+              <TableHead className="w-10 bg-gray-50 sticky right-0 z-20"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -283,7 +283,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                     )}
                   </TableCell>
 
-                  <TableCell className="text-right font-semibold text-[#1e3a5f] cursor-pointer" onClick={(e) => startEdit(expense.id, 'amount', e)}>
+                  <TableCell className="text-right font-semibold text-[#1e3a5f] cursor-pointer sticky right-10 z-10 bg-white group-hover:bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]" onClick={(e) => startEdit(expense.id, 'amount', e)}>
                     {isEditing(expense.id, 'amount') ? (
                       <div className="flex justify-end">
                         <InlineNumber value={expense.amount} onSave={(v) => handleUpdate(expense.id, 'amount', v)} />
@@ -293,7 +293,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                     )}
                   </TableCell>
 
-                  <TableCell>
+                  <TableCell className="sticky right-0 z-10 bg-white group-hover:bg-gray-50">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -311,8 +311,8 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
             })}
             <TableRow className="bg-gray-50 border-t-2 border-gray-200">
               <TableCell colSpan={showProject ? 9 : 8} className="text-right font-bold text-gray-900">Total</TableCell>
-              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}</TableCell>
-              <TableCell />
+              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg sticky right-10 z-10 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}</TableCell>
+              <TableCell className="sticky right-0 z-10 bg-gray-50" />
             </TableRow>
           </TableBody>
         </Table>

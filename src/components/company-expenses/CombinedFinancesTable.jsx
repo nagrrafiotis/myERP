@@ -152,15 +152,15 @@ export default function CombinedFinancesTable() {
           </div>
         ) : (
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm table-fixed">
               <thead className="bg-gray-50 border-b border-gray-100">
                 <tr>
                   <th className="px-3 py-3 text-left w-28"><SortableHeader label="Ημ/νία" field="date" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
-                  <th className="px-3 py-3 text-left w-40"><SortableHeader label="Τύπος" field="type" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
+                  <th className="px-3 py-3 text-left w-36"><SortableHeader label="Τύπος" field="type" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
                   <th className="px-3 py-3 text-left"><SortableHeader label="Περιγραφή" field="description" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
-                  <th className="px-3 py-3 text-left w-48"><SortableHeader label="Κατηγορία / Περίοδος" field="category" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
-                  <th className="px-3 py-3 text-left w-40"><SortableHeader label="Πηγή" field="payment_source" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
-                  <th className="px-3 py-3 text-right w-36"><SortableHeader label="Ποσό" field="amount" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} align="right" /></th>
+                  <th className="px-3 py-3 text-left w-40"><SortableHeader label="Κατηγορία / Περίοδος" field="category" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
+                  <th className="px-3 py-3 text-left w-36"><SortableHeader label="Πηγή" field="payment_source" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
+                  <th className="px-3 py-3 text-right w-32"><SortableHeader label="Ποσό" field="amount" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} align="right" /></th>
                 </tr>
               </thead>
               <tbody>

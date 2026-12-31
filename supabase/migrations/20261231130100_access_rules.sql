@@ -60,180 +60,24 @@ end $$;
 revoke all on function public.set_user_access(uuid, text, text) from public, anon;
 grant execute on function public.set_user_access(uuid, text, text) to authenticated;
 
-alter table public.bank_transaction enable row level security;
-revoke all on public.bank_transaction from anon, authenticated;
-grant select, insert, update, delete on public.bank_transaction to authenticated;
-create policy staff on public.bank_transaction for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
-
-alter table public.board enable row level security;
-revoke all on public.board from anon, authenticated;
-grant select, insert, update, delete on public.board to authenticated;
-create policy staff on public.board for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.budget_item enable row level security;
-revoke all on public.budget_item from anon, authenticated;
-grant select, insert, update, delete on public.budget_item to authenticated;
-create policy staff on public.budget_item for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.budget_item for select to authenticated
-  using (project_id = (select private.my_project()));
-
-alter table public.budget_template enable row level security;
-revoke all on public.budget_template from anon, authenticated;
-grant select, insert, update, delete on public.budget_template to authenticated;
-create policy staff on public.budget_template for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.category_rule enable row level security;
-revoke all on public.category_rule from anon, authenticated;
-grant select, insert, update, delete on public.category_rule to authenticated;
-create policy staff on public.category_rule for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.construction_note enable row level security;
-revoke all on public.construction_note from anon, authenticated;
-grant select, insert, update, delete on public.construction_note to authenticated;
-create policy staff on public.construction_note for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.contact enable row level security;
-revoke all on public.contact from anon, authenticated;
-grant select, insert, update, delete on public.contact to authenticated;
-create policy staff on public.contact for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.dropdown_list enable row level security;
-revoke all on public.dropdown_list from anon, authenticated;
-grant select, insert, update, delete on public.dropdown_list to authenticated;
-create policy staff on public.dropdown_list for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.employee enable row level security;
-revoke all on public.employee from anon, authenticated;
-grant select, insert, update, delete on public.employee to authenticated;
-create policy staff on public.employee for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
-
-alter table public.expense enable row level security;
-revoke all on public.expense from anon, authenticated;
-grant select, insert, update, delete on public.expense to authenticated;
-create policy staff on public.expense for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.expense for select to authenticated
-  using (project_id = (select private.my_project()));
-
-alter table public.general_expense enable row level security;
-revoke all on public.general_expense from anon, authenticated;
-grant select, insert, update, delete on public.general_expense to authenticated;
-create policy staff on public.general_expense for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.general_income enable row level security;
-revoke all on public.general_income from anon, authenticated;
-grant select, insert, update, delete on public.general_income to authenticated;
-create policy staff on public.general_income for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.income enable row level security;
-revoke all on public.income from anon, authenticated;
-grant select, insert, update, delete on public.income to authenticated;
-create policy staff on public.income for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.income for select to authenticated
-  using (project_id = (select private.my_project()));
-
-alter table public.insurance_contribution enable row level security;
-revoke all on public.insurance_contribution from anon, authenticated;
-grant select, insert, update, delete on public.insurance_contribution to authenticated;
-create policy staff on public.insurance_contribution for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
-
-alter table public.invoice enable row level security;
-revoke all on public.invoice from anon, authenticated;
-grant select, insert, update, delete on public.invoice to authenticated;
-create policy staff on public.invoice for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.invoice for select to authenticated
-  using (project_id = (select private.my_project()));
-
-alter table public.item enable row level security;
-revoke all on public.item from anon, authenticated;
-grant select, insert, update, delete on public.item to authenticated;
-create policy staff on public.item for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.meeting enable row level security;
-revoke all on public.meeting from anon, authenticated;
-grant select, insert, update, delete on public.meeting to authenticated;
-create policy staff on public.meeting for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.monthly_contribution enable row level security;
-revoke all on public.monthly_contribution from anon, authenticated;
-grant select, insert, update, delete on public.monthly_contribution to authenticated;
-create policy staff on public.monthly_contribution for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
-
-alter table public.offer enable row level security;
-revoke all on public.offer from anon, authenticated;
-grant select, insert, update, delete on public.offer to authenticated;
-create policy staff on public.offer for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.payment_source enable row level security;
-revoke all on public.payment_source from anon, authenticated;
-grant select, insert, update, delete on public.payment_source to authenticated;
-create policy staff on public.payment_source for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.payroll enable row level security;
-revoke all on public.payroll from anon, authenticated;
-grant select, insert, update, delete on public.payroll to authenticated;
-create policy staff on public.payroll for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
-
-alter table public.project enable row level security;
-revoke all on public.project from anon, authenticated;
-grant select, insert, update, delete on public.project to authenticated;
-create policy staff on public.project for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.project for select to authenticated
-  using (id = (select private.my_project()));
-
-alter table public.project_phase enable row level security;
-revoke all on public.project_phase from anon, authenticated;
-grant select, insert, update, delete on public.project_phase to authenticated;
-create policy staff on public.project_phase for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads on public.project_phase for select to authenticated
-  using ((select private.my_role()) = 'client');
-
-alter table public.project_update enable row level security;
-revoke all on public.project_update from anon, authenticated;
-grant select, insert, update, delete on public.project_update to authenticated;
-create policy staff on public.project_update for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-
-alter table public.subcategory enable row level security;
-revoke all on public.subcategory from anon, authenticated;
-grant select, insert, update, delete on public.subcategory to authenticated;
-create policy staff on public.subcategory for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads on public.subcategory for select to authenticated
-  using ((select private.my_role()) = 'client');
-
-alter table public.task enable row level security;
-revoke all on public.task from anon, authenticated;
-grant select, insert, update, delete on public.task to authenticated;
-create policy staff on public.task for all to authenticated
-  using ((select private.my_role()) in ('admin','user')) with check ((select private.my_role()) in ('admin','user'));
-create policy client_reads_own_project on public.task for select to authenticated
-  using (project_id = (select private.my_project()));
-
-alter table public.work_days_report enable row level security;
-revoke all on public.work_days_report from anon, authenticated;
-grant select, insert, update, delete on public.work_days_report to authenticated;
-create policy staff on public.work_days_report for all to authenticated
-  using ((select private.my_role()) = 'admin') with check ((select private.my_role()) = 'admin');
+do $$ declare
+  t text;
+  admin_only text[] := array['bank_transaction','employee','insurance_contribution','monthly_contribution','payroll','work_days_report'];
+  client_own text[] := array['budget_item','expense','income','invoice','project','task'];
+  client_lists text[] := array['project_phase','subcategory'];
+begin
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename <> 'app_user' loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    execute format('create policy staff on public.%I for all to authenticated using ((select private.my_role()) = any(%L)) with check ((select private.my_role()) = any(%L))',
+      t, case when t = any(admin_only) then array['admin'] else array['admin','user'] end,
+         case when t = any(admin_only) then array['admin'] else array['admin','user'] end);
+    if t = any(client_own) then
+      execute format('create policy client_reads_own_project on public.%I for select to authenticated using (%I = (select private.my_project()))',
+        t, case when t = 'project' then 'id' else 'project_id' end);
+    elsif t = any(client_lists) then
+      execute format('create policy client_reads on public.%I for select to authenticated using ((select private.my_role()) = ''client'')', t);
+    end if;
+  end loop;
+end $$;

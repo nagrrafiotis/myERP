@@ -890,7 +890,7 @@ export default function Expenses() {
                                 <span className="text-sm font-semibold">Σύνολο:</span>
                                 <span className="font-bold text-lg">
                                   {formatCurrency(
-                                    filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0) +
+                                    filteredInvoices.filter(i => i.type === "expense" && i.status !== "transferred").reduce((s, i) => s + (i.total_amount || 0), 0) +
                                     filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0)
                                   )}
                                 </span>

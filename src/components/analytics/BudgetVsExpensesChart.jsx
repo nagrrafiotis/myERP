@@ -83,7 +83,7 @@ export default function BudgetVsExpensesChart() {
         .reduce((sum, e) => sum + (e.amount || 0), 0);
 
       const invoicesTotal = invoices
-        .filter(inv => inv.project_id === project.id && inv.type === "expense")
+        .filter(inv => inv.project_id === project.id && inv.type === "expense" && inv.status !== "transferred")
         .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
 
       const actualTotal = expensesTotal + invoicesTotal;

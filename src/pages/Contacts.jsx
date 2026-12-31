@@ -225,8 +225,8 @@ export default function Contacts() {
         </div>
 
         {/* Filters & Actions */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="relative flex-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 mb-6">
+          <div className="relative flex-1 sm:min-w-60">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
             <Input
               placeholder="Search contacts..."
@@ -253,7 +253,7 @@ export default function Contacts() {
               <List className="w-4 h-4" />
             </Button>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {["all", "client", "supplier", "contractor", "partner", "other"].map((cat) => (
               <Button
                 key={cat}

@@ -75,11 +75,13 @@ export default function ClientProjectView() {
     enabled: !!projectId,
   });
 
-  const { data: projectInvoices = [] } = useQuery({
+  const { data: allInvoices = [] } = useQuery({
     queryKey: ["client-invoices", projectId],
     queryFn: () => base44.entities.Invoice.filter({ project_id: projectId }),
     enabled: !!projectId,
   });
+  // Transferred invoices already exist as expense or income records
+  const projectInvoices = allInvoices.filter(i => i.status !== "transferred");
 
   const { data: subcategories = [] } = useQuery({
     queryKey: ["subcategories"],

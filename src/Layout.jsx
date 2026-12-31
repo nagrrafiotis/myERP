@@ -197,7 +197,7 @@ export default function Layout({ children, currentPageName }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
           {navItems.map((item) => {
             const isActive = currentPageName === item.page;
             return (
@@ -303,7 +303,7 @@ export default function Layout({ children, currentPageName }) {
                 </button>
               </div>
 
-              <nav className="p-4 space-y-1">
+              <nav className="p-4 pb-24 space-y-1 h-[calc(100dvh-5rem)] overflow-y-auto">
                 {navItems.map((item) => {
                   const isActive = currentPageName === item.page;
                   return (

@@ -324,7 +324,7 @@ export default function ConstructionNotebook() {
   return (
     <div className="min-h-screen bg-[#fafafa] p-6">
       <div className="max-w-[1600px] mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-[#1e3a5f]">Construction Notebook</h1>
             <p className="text-gray-500 mt-1">Daily site logs and observations</p>

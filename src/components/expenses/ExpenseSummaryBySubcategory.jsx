@@ -79,7 +79,7 @@ export default function ExpenseSummaryBySubcategory({ expenses = [], invoices = 
     queryFn: () => base44.entities.ProjectPhase.list("order"),
   });
 
-  const projectInvoices = invoices.filter(inv => inv.type === "expense");
+  const projectInvoices = invoices.filter(inv => inv.type === "expense" && inv.status !== "transferred");
 
   if (expenses.length === 0 && projectInvoices.length === 0) {
     return (

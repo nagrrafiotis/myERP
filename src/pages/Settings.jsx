@@ -616,7 +616,7 @@ export default function Settings() {
           <CardContent className="pt-6">
             {googleAccount?.connected ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <div className="flex items-center gap-4">
                     <Avatar className="w-12 h-12">
                       <AvatarImage src={googleAccount.picture} />
@@ -652,7 +652,7 @@ export default function Settings() {
                 </div>
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <p className="text-sm text-blue-800">
-                    <strong>Note:</strong> To change which Google account is connected, go to your Base44 Dashboard → Code → Integrations → Google Sheets and reconnect.
+                    Ο λογαριασμός Google αλλάζει από τον διαχειριστή.
                   </p>
                 </div>
               </div>
@@ -663,7 +663,7 @@ export default function Settings() {
                 </div>
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
                   <p className="text-sm text-amber-800">
-                    <strong>To connect Google Sheets:</strong> Go to your Base44 Dashboard → Code → Integrations → Google Sheets and authorize the connection.
+                    Η σύνδεση με το Google δεν έχει γίνει ακόμα στη νέα έκδοση.
                   </p>
                 </div>
               </div>
@@ -812,7 +812,7 @@ export default function Settings() {
             {/* Project Phases */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Project Phases</CardTitle>
                   {phases.length > 0 && (
                     <div className="flex items-center gap-2">
@@ -854,7 +854,7 @@ export default function Settings() {
                   {phases.map((phase) => (
                     <div
                       key={phase.id}
-                      className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                      className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                     >
                       <Checkbox
                         checked={selectedPhases.includes(phase.id)}
@@ -970,7 +970,7 @@ export default function Settings() {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     placeholder="Phase name..."
                     value={newPhase.name}
@@ -1003,9 +1003,9 @@ export default function Settings() {
             {/* Subcategories */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Expense Subcategories</CardTitle>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {subcategories.length > 0 && (
                       <>
                         <Button
@@ -1118,7 +1118,7 @@ export default function Settings() {
                   return (
                   <div
                     key={subcat.id}
-                    className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                    className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                   >
                     <Checkbox
                       checked={selectedSubcategories.includes(subcat.id)}
@@ -1217,7 +1217,7 @@ export default function Settings() {
                   </div>
                 );})}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <Input
                       placeholder="Add subcategory..."
                       value={newSubcategory.name}
@@ -1249,9 +1249,9 @@ export default function Settings() {
             {/* Payment Sources */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Payment Sources</CardTitle>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {paymentSources.length > 0 && (
                       <>
                         <Button
@@ -1334,7 +1334,7 @@ export default function Settings() {
                   {paymentSources.map((ps) => (
                     <div
                       key={ps.id}
-                      className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                      className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                     >
                       <Checkbox
                         checked={selectedPaymentSources.includes(ps.id)}
@@ -1403,7 +1403,7 @@ export default function Settings() {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     placeholder="Add payment source..."
                     value={newItems.paymentSources || ""}
@@ -1509,7 +1509,7 @@ export default function Settings() {
             return (
               <Card key={listName} className="bg-white shadow-sm">
                 <CardHeader className="border-b border-gray-100">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap gap-2 items-center justify-between">
                     <CardTitle className="text-lg text-[#1e3a5f]">
                       {LIST_LABELS[listName]}
                     </CardTitle>
@@ -1560,7 +1560,7 @@ export default function Settings() {
                     {listData.options.map((option, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                        className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                       >
                         <Checkbox
                           checked={selectedItems.includes(option)}
@@ -1666,7 +1666,7 @@ export default function Settings() {
                     ))}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Input
                       placeholder="Add new option..."
                       value={newItems[listName] || ""}

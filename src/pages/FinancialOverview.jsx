@@ -48,12 +48,15 @@ export default function FinancialOverview() {
     queryFn: () => base44.entities.PaymentSource.list("name"),
     staleTime: 60000,
   });
-  const { data: invoices = [] } = useQuery({
+  const { data: allInvoices = [] } = useQuery({
     queryKey: ["invoices"],
     queryFn: () => base44.entities.Invoice.list("-date"),
     staleTime: 60000,
     refetchOnWindowFocus: false,
   });
+
+  // Transferred invoices already exist as expense or income records
+  const invoices = allInvoices.filter(i => i.status !== "transferred");
 
   const fmt = (amount) =>
     new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(amount || 0);

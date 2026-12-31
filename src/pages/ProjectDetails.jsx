@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { motion } from "framer-motion";
 import TaskBoard from "@/components/tasks/TaskBoard";
@@ -38,7 +38,7 @@ export default function ProjectDetails() {
       .finally(() => setAuthChecking(false));
   }, []);
 
-  const urlParams = new URLSearchParams(window.location.search);
+  const [urlParams] = useSearchParams();
   const projectId = urlParams.get("id");
 
   const [showTaskForm, setShowTaskForm] = useState(false);
@@ -214,6 +214,9 @@ export default function ProjectDetails() {
     completed: tasks.filter(t => t.status === "completed").length,
   };
 
+  // Transferred invoices already exist as expense or income records
+  const openInvoices = projectInvoices.filter(inv => inv.status !== "transferred");
+
   const subcategoryToPhase = {};
   subcategories.forEach(s => { if (s.phase_id) subcategoryToPhase[s.name] = s.phase_id; });
 
@@ -222,7 +225,7 @@ export default function ProjectDetails() {
     const phaseExpenses = expenses
       .filter(exp => subcatNames.includes(exp.subcategory))
       .reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    const phaseInvoiceExpenses = projectInvoices
+    const phaseInvoiceExpenses = openInvoices
       .filter(inv => inv.type === "expense" && subcatNames.includes(inv.subcategory))
       .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
     const phaseBudget = budgetItems
@@ -459,12 +462,12 @@ export default function ProjectDetails() {
 
               {/* Income Summary */}
               {(() => {
-                const incomeInvoices = projectInvoices.filter(inv => inv.type === "income");
+                const incomeInvoices = openInvoices.filter(inv => inv.type === "income");
                 const totalInvoiceIncome = incomeInvoices.reduce((s, inv) => s + (inv.total_amount || 0), 0);
                 const totalDirectIncome = projectIncomes.reduce((s, i) => s + (i.amount || 0), 0);
                 const totalIncome = totalInvoiceIncome + totalDirectIncome;
                 const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0)
-                  + projectInvoices.filter(inv => inv.type === "expense").reduce((s, inv) => s + (inv.total_amount || 0), 0);
+                  + openInvoices.filter(inv => inv.type === "expense").reduce((s, inv) => s + (inv.total_amount || 0), 0);
 
                 if (totalIncome === 0 && projectIncomes.length === 0) return null;
 

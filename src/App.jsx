@@ -57,6 +57,7 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
+    <>
     <Routes>
       <Route path="/ClientProjectView" element={
         <LayoutWrapper currentPageName="ClientProjectView">
@@ -86,6 +87,8 @@ const AuthenticatedApp = () => {
       ))}
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    <GlobalActionsBar />
+    </>
   );
 };
 
@@ -100,7 +103,6 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
-        <GlobalActionsBar />
       </QueryClientProvider>
     </AuthProvider>
   )

@@ -26,6 +26,7 @@ import {
   Upload,
   FileText,
   Clock,
+  Wallet,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -46,6 +47,7 @@ const navItems = [
   { name: "Notebook", icon: Calendar, page: "ConstructionNotebook" },
   { name: "Project Finances", icon: Receipt, page: "Expenses" },
   { name: "Company Finances", icon: Users, page: "Payroll" },
+  { name: "Cash & Bank", icon: Wallet, page: "Accounts", adminOnly: true },
   { name: "Financial Overview", icon: DollarSign, page: "FinancialOverview" },
   { name: "Contacts", icon: Users, page: "Contacts" },
   { name: "Settings", icon: Settings, page: "Settings" },
@@ -72,6 +74,7 @@ export default function Layout({ children, currentPageName }) {
     }
   }, [user?.role, currentPageName]);
 
+  const menu = navItems.filter((item) => !item.adminOnly || user?.role === "admin");
   const isClient = user?.role === "client";
 
   useEffect(() => {
@@ -199,7 +202,7 @@ export default function Layout({ children, currentPageName }) {
 
         {/* Navigation */}
         <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
-          {navItems.map((item) => {
+          {menu.map((item) => {
             const isActive = currentPageName === item.page;
             return (
               <div key={item.page}>
@@ -305,7 +308,7 @@ export default function Layout({ children, currentPageName }) {
               </div>
 
               <nav className="p-4 pb-24 space-y-1 h-[calc(100dvh-5rem)] overflow-y-auto">
-                {navItems.map((item) => {
+                {menu.map((item) => {
                   const isActive = currentPageName === item.page;
                   return (
                     <Link

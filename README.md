@@ -16,6 +16,6 @@ The app runs on Cloudflare Workers as static files (`wrangler.jsonc`). Every pus
 
 ## Backup
 
-Settings > «Αντίγραφο ασφαλείας» (admin only) downloads one ZIP with every table (`data.json`, `myERP.xlsx`) and every referenced file. Restoring adds only what is missing, with the original ids; it never changes existing records.
+Settings > «Αντίγραφο ασφαλείας» (admin only) downloads one ZIP with every table (`data.json`, `myERP.xlsx`) and every referenced file. Restoring takes that ZIP, or the «myERP αντίγραφα» folder downloaded from Google Drive (all its ZIPs together), and first shows what is missing and what differs. It brings back missing records with their original ids and missing files; returning changed records to their old values is a separate button. It never deletes. Sign-in accounts are not in the backup: after a move to a new Supabase project, run the migrations, sign up, set the admin role, then restore.
 
 Google Drive copy: an admin connects it in Settings. A script (`src/lib/driveBackupScript.gs.txt`) in their own Google account calls the `backup` function (`supabase/functions/backup`) every 6 hours with a read-only key; only the key's hash is stored (`cloud_backup` migration).

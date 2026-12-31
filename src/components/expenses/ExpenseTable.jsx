@@ -204,7 +204,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                       <SearchableSelect
                         value={expense.subcategory || ""}
                         onValueChange={(v) => handleUpdate(expense.id, 'subcategory', v)}
-                        items={[...subcategories].sort((a, b) => a.name.localeCompare(b.name)).map(s => ({ value: s.name, label: s.name }))}
+                        items={[...subcategories].sort((a, b) => (a.name || "").localeCompare(b.name || "", "el")).map(s => ({ value: s.name, label: s.name }))}
                         placeholder="Subcategory"
                         triggerClassName="h-7 text-xs min-w-[120px]"
                       />

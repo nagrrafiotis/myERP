@@ -18,11 +18,35 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
+const time = (date) => format(new Date(date), "dd/MM/yyyy HH:mm");
+
+function Plan({ plan, busy, onRestore, onCancel }) {
+  const { missing, changed, files, absent } = plan.counts;
+  const nothing = !missing && !files;
+  return (
+    <div role="region" aria-label="Επαναφορά" className="rounded-lg border border-gray-200 p-4 space-y-3 text-sm text-gray-700">
+      <p className="font-medium text-gray-900">Αντίγραφο από {time(plan.date)}, με {plan.saved} εγγραφές</p>
+      <ul className="list-disc pl-5 space-y-1">
+        <li>Λείπουν σήμερα από το myERP: {missing} εγγραφές και {files + absent} αρχεία.</li>
+        <li>Έχουν άλλες τιμές σήμερα: {changed} εγγραφές.</li>
+        {absent > 0 && <li className="text-red-600">{absent} από τα αρχεία που λείπουν δεν υπάρχουν σε αυτό που διάλεξες. Διάλεξε ολόκληρο το ZIP, ή όλα τα ZIP μαζί αν το Google Drive έδωσε πολλά.</li>}
+      </ul>
+      {nothing && !changed && !absent && <p className="text-emerald-700">Όλα όσα έχει το αντίγραφο υπάρχουν ήδη στο myERP. Δεν χρειάζεται επαναφορά.</p>}
+      <div className="flex flex-wrap gap-3">
+        {!nothing && <Button size="sm" disabled={busy} onClick={() => onRestore(false)} className="bg-[#1e3a5f] hover:bg-[#152a45]">Φέρε πίσω όσα λείπουν</Button>}
+        {changed > 0 && <Button size="sm" variant="outline" disabled={busy} onClick={() => onRestore(true)}>Επιστροφή και στις παλιές τιμές</Button>}
+        <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>Κλείσιμο</Button>
+      </div>
+    </div>
+  );
+}
+
 export default function BackupCard({ user, onDone }) {
   const queryClient = useQueryClient();
   const input = useRef(null);
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState(null);
+  const [plan, setPlan] = useState(null);
 
   const run = async (label, work) => {
     setBusy(label);
@@ -46,17 +70,26 @@ export default function BackupCard({ user, onDone }) {
     return { text: `Κατέβηκε: ${records} εγγραφές και ${files} αρχεία (${size}). Θα το βρεις στις Λήψεις.` };
   });
 
-  const restore = (event) => {
-    const file = event.target.files?.[0];
+  const choose = (event) => {
+    const files = [...event.target.files];
     event.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
+    setPlan(null);
+    run("Έλεγχος αντιγράφου...", async () => {
+      const found = await readBackup(files);
+      setPlan(found);
+      return null;
+    });
+  };
+
+  const restore = (withChanged) => {
+    const { missing, changed, files } = plan.counts;
+    if (withChanged && !window.confirm(`${changed} εγγραφές θα γυρίσουν όπως ήταν στις ${time(plan.date)}. Ό,τι άλλαξες σε αυτές μετά, θα χαθεί. Κατέβασε πρώτα ένα νέο αντίγραφο αν δεν είσαι σίγουρος. Συνέχεια;`)) return;
     run("Επαναφορά...", async () => {
-      const backup = await readBackup(file);
-      const day = format(new Date(backup.data.exported_at), "dd/MM/yyyy HH:mm");
-      if (!window.confirm(`Αντίγραφο από ${day}. Θα επιστρέψουν μόνο όσα λείπουν σήμερα. Ό,τι υπάρχει δεν θα αλλάξει. Συνέχεια;`)) return null;
-      const { records, files } = await restoreBackup(backup);
+      await restoreBackup(plan, { withChanged });
       queryClient.invalidateQueries();
-      return { text: records || files ? `Επέστρεψαν ${records} εγγραφές και ${files} αρχεία.` : "Δεν έλειπε τίποτα." };
+      setPlan(null);
+      return { text: `Ολοκληρώθηκε: επέστρεψαν ${missing} εγγραφές και ${files} αρχεία${withChanged ? `, και ${changed} γύρισαν στις παλιές τιμές` : ""}.` };
     });
   };
 
@@ -81,13 +114,14 @@ export default function BackupCard({ user, onDone }) {
             <Upload className="w-4 h-4 mr-2" />
             Επαναφορά από αντίγραφο
           </Button>
-          <input ref={input} id="backup-restore" type="file" accept=".zip,.json" className="hidden" onChange={restore} />
+          <input ref={input} id="backup-restore" type="file" accept=".zip,.json" multiple className="hidden" onChange={choose} />
         </div>
         <p className={`text-sm ${isBackupDue(user) ? "text-amber-700" : "text-gray-500"}`}>
           {user?.last_backup_download_date
-            ? `Τελευταίο αντίγραφο: ${format(new Date(user.last_backup_download_date), "dd/MM/yyyy HH:mm")}${isBackupDue(user) ? ". Πέρασε μία εβδομάδα, κατέβασε νέο." : ""}`
+            ? `Τελευταίο αντίγραφο: ${time(user.last_backup_download_date)}${isBackupDue(user) ? ". Πέρασε μία εβδομάδα, κατέβασε νέο." : ""}`
             : "Δεν έχεις κατεβάσει αντίγραφο ακόμα."}
         </p>
+        {plan && <Plan plan={plan} busy={!!busy} onRestore={restore} onCancel={() => setPlan(null)} />}
         {message && <p role="status" className={`text-sm ${message.bad ? "text-red-600" : "text-emerald-700"}`}>{message.text}</p>}
       </CardContent>
     </Card>

@@ -12,7 +12,7 @@ myERP.xlsx   Όλα τα δεδομένα, ένα φύλλο για κάθε π�
 files/       Τα τιμολόγια, οι φωτογραφίες και τα υπόλοιπα αρχεία.
 data.json    Το αρχείο που χρειάζεται η επαναφορά. Μην το αλλάξεις.
 
-Για επαναφορά: myERP, Settings, «Επαναφορά από αντίγραφο», και διάλεξε το ZIP όπως είναι.
+Για επαναφορά: myERP, Settings, «Επαναφορά από αντίγραφο», και διάλεξε το ZIP όπως είναι. Θα δεις τι λείπει πριν αλλάξει κάτι.
 Το αντίγραφο έχει όλα τα στοιχεία της εταιρείας χωρίς κωδικό. Κράτα το σε ασφαλές μέρος.
 `;
 
@@ -87,34 +87,74 @@ export async function createBackup(onProgress = () => {}) {
 const extract = (bytes, wanted) =>
   new Promise((resolve, reject) => unzip(bytes, { filter: (f) => wanted(f.name) }, (error, files) => (error ? reject(error) : resolve(files))));
 
-export async function readBackup(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // a daily copy from Google Drive is the bare data.json
-  const { "data.json": json } = !isZip ? { "data.json": bytes } : await extract(bytes, (name) => name === "data.json").catch(() => ({}));
+const baseName = (name) => name.split("/").pop();
+const driveName = (path) => path.replace(/\//g, "_"); // how driveBackupScript.gs.txt names the files
+const isData = (name) => /^(data|myERP-\d{4}-\d\d-\d\d)\.json$/.test(baseName(name));
+
+// Accepts the ZIP this page makes, the "myERP αντίγραφα" folder as Google Drive downloads it
+// (one ZIP, or several when it is big), or a single daily .json. The newest data wins.
+export async function readBackup(chosen) {
+  const zips = [];
   let data;
-  try { data = json && JSON.parse(strFromU8(json)); } catch { /* not ours, reported below */ }
-  if (data?.app !== "myERP" || !data.tables) throw new Error("Αυτό το αρχείο δεν είναι αντίγραφο του myERP.");
-  return { bytes: isZip ? bytes : null, data };
+  const consider = (bytes) => {
+    let found;
+    try { found = JSON.parse(strFromU8(bytes)); } catch { return; }
+    if (found?.app === "myERP" && found.tables && (!data || new Date(found.exported_at) > new Date(data.exported_at))) data = found;
+  };
+  for (const file of chosen) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) { consider(bytes); continue; }
+    zips.push(bytes);
+    Object.values(await extract(bytes, isData).catch(() => ({}))).forEach(consider);
+  }
+  if (!data) throw new Error("Δεν βρέθηκε αντίγραφο του myERP σε αυτό που διάλεξες.");
+  return compare(data, zips);
 }
 
-// Puts back only what is missing. Records that exist today are never changed.
-export async function restoreBackup({ bytes, data }) {
-  let records = 0;
-  for (const table of TABLES) {
+const plain = (value) =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map((k) => [k, plain(value[k])]))
+    : Array.isArray(value) ? value.map(plain) : value ?? null;
+const same = (saved, current) =>
+  Object.keys(saved).every((k) => k === "updated_date" || JSON.stringify(plain(saved[k])) === JSON.stringify(plain(current[k])));
+
+// What a restore would do, before anything is written.
+async function compare(data, zips) {
+  const missing = {};
+  const changed = {};
+  let saved = 0;
+  await inParallel(TABLES, 6, async (table) => {
     const rows = data.tables[table] || [];
-    if (!rows.length) continue;
-    const present = new Set((await store.list(table)).map((r) => r.id));
-    const missing = rows.filter((r) => !present.has(r.id));
-    for (let i = 0; i < missing.length; i += 200) records += (await store.insert(table, missing.slice(i, i + 200))).length;
+    saved += rows.length;
+    if (!rows.length) return;
+    const current = new Map((await store.list(table)).map((r) => [r.id, unsignFiles(r)]));
+    missing[table] = rows.filter((r) => !current.has(r.id));
+    changed[table] = rows.filter((r) => current.has(r.id) && !same(r, current.get(r.id)));
+  });
+
+  const files = {};
+  let absent = 0;
+  if (!isDemo) {
+    const paths = storedPaths([...Object.values(data.tables).flat(), ...(data.users || [])]);
+    for (const path of await missingFiles(paths)) {
+      const names = new Set([`files/${path}`, driveName(path)]);
+      const wanted = (name) => names.has(name) || names.has(baseName(name));
+      let found;
+      for (const zip of zips) found ??= Object.values(await extract(zip, wanted))[0];
+      if (found) files[path] = found;
+      else absent++;
+    }
   }
-  let files = 0;
-  if (bytes && !isDemo) {
-    const lost = new Set((await missingFiles(storedPaths(Object.values(data.tables).flat()))).map((p) => `files/${p}`));
-    const contents = lost.size ? await extract(bytes, (name) => lost.has(name)) : {};
-    await inParallel(Object.entries(contents), 4, async ([name, content]) => {
-      await uploadStored(name.slice("files/".length), content);
-      files++;
-    });
+  const count = (lists) => Object.values(lists).reduce((n, rows) => n + rows.length, 0);
+  return { date: data.exported_at, saved, missing, changed, files, counts: { missing: count(missing), changed: count(changed), files: Object.keys(files).length, absent } };
+}
+
+// Files go first, so a record never points to a file that is not there yet. Nothing is ever deleted.
+export async function restoreBackup({ missing, changed, files }, { withChanged = false } = {}) {
+  await inParallel(Object.entries(files), 4, ([path, content]) => uploadStored(path, content));
+  for (const table of TABLES) {
+    for (const [rows, write] of [[missing[table], store.insert], [withChanged ? changed[table] : [], store.replace]]) {
+      for (let i = 0; i < (rows?.length || 0); i += 200) await write(table, rows.slice(i, i + 200));
+    }
   }
-  return { records, files };
 }

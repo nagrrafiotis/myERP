@@ -22,6 +22,9 @@ export const store = {
     rowsOf(table).push(...added);
     return added.map((r) => ({ ...r }));
   },
+  async replace(table, records) {
+    for (const record of records) Object.assign(rowsOf(table).find((r) => r.id === record.id), record);
+  },
   async update(table, id, changes) {
     const row = rowsOf(table).find((r) => r.id === id);
     if (!row) throw new Error("Record not found");

@@ -46,6 +46,11 @@ export const store = {
     return signFiles(check(await supabase.from(table).insert(records.map(unsignFiles), { defaultToNull: false }).select()));
   },
 
+  // Writes whole records over the ones with the same id. Used when restoring a backup.
+  async replace(table, records) {
+    check(await supabase.from(table).upsert(records.map(unsignFiles), { onConflict: "id", defaultToNull: false }).select("id"));
+  },
+
   async update(table, id, changes) {
     const rows = check(await supabase.from(table).update(unsignFiles(changes)).eq("id", id).select());
     if (!rows.length) throw notFound();

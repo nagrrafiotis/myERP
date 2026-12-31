@@ -253,7 +253,7 @@ export default function BudgetTable({ budgetItems, onEdit, onDelete, onUpdate, s
                   <InlineSelect
                     value={item.subcategory}
                     onSave={v => onUpdate?.(item, { subcategory: v })}
-                    items={[...subcategories].sort((a, b) => a.name.localeCompare(b.name)).map(s => ({ value: s.name, label: s.name }))}
+                    items={[...subcategories].sort((a, b) => (a.name || "").localeCompare(b.name || "", "el")).map(s => ({ value: s.name, label: s.name }))}
                     placeholder="Subcategory"
                   />
                 </TableCell>

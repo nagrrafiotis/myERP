@@ -43,7 +43,7 @@ export default function Login({ recovery, onRecovered }) {
 
   const titles = { signIn: "Σύνδεση", signUp: "Νέος λογαριασμός", forgot: "Ξέχασα τον κωδικό", newPassword: "Νέος κωδικός" };
   return (
-    <AuthLayout icon={Building2} title="PRVK ERP" subtitle={titles[mode]}>
+    <AuthLayout icon={Building2} title="myERP" subtitle={titles[mode]}>
       <form onSubmit={submit} className="space-y-4">
         {mode === "signUp" && (
           <div><Label htmlFor="name">Ονοματεπώνυμο</Label><Input id="name" autoComplete="name" required value={form.name} onChange={set("name")} className="h-11 text-base" /></div>

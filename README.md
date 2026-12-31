@@ -1,4 +1,4 @@
-# PRVK ERP
+# myERP
 
 React app on Supabase (project `PRVK ERP`, Frankfurt).
 

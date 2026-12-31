@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -60,16 +61,18 @@ export default function ProjectBudgetReport() {
     refetchOnWindowFocus: false,
   });
 
+  // Skip invoices that already exist as Expense/Income records
+  const unrecorded = openInvoices(invoices, expenses, incomes);
+
   // Per-project calculations
   const projectSummaries = projects.map((project) => {
     const projectExpenses = expenses.filter((e) => e.project_id === project.id);
     const projectIncomes = incomes.filter((i) => i.project_id === project.id);
-    // Only count pending (not yet transferred) invoices — transferred ones already exist as Expense/Income records
-    const projectPendingInvExpenses = invoices.filter(
-      (inv) => inv.project_id === project.id && inv.type === "expense" && inv.status !== "transferred"
+    const projectPendingInvExpenses = unrecorded.filter(
+      (inv) => inv.project_id === project.id && inv.type === "expense"
     );
-    const projectPendingInvIncomes = invoices.filter(
-      (inv) => inv.project_id === project.id && inv.type === "income" && inv.status !== "transferred"
+    const projectPendingInvIncomes = unrecorded.filter(
+      (inv) => inv.project_id === project.id && inv.type === "income"
     );
 
     const totalExpenses =

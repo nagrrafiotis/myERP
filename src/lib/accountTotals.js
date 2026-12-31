@@ -1,6 +1,8 @@
 // Income and expenses per account (cash or bank), for PRVK and for everyone else.
 // Bank list rows are not added: they are the same payments seen from the bank's side.
 
+import { openInvoices } from "@/lib/openInvoices";
+
 const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
 const key = (s) => clean(s).toLocaleLowerCase("el");
 const isPrvk = (s) => /prvk/i.test(s || "");
@@ -40,7 +42,7 @@ function markDuplicates(rows, bankTransactions) {
   }
 }
 
-export function buildAccounts({ expenses = [], incomes = [], generalExpenses = [], generalIncomes = [], payroll = [], bankTransactions = [], paymentSources = [], projects = [] }) {
+export function buildAccounts({ expenses = [], incomes = [], generalExpenses = [], generalIncomes = [], payroll = [], bankTransactions = [], paymentSources = [], projects = [], invoices = [] }) {
   const names = new Map(paymentSources.map((s) => [key(s.name), clean(s.name)]));
   const projectName = new Map(projects.map((p) => [p.id, p.name]));
   const row = (r, table, type, amount, description, detail, date = r.date) => {
@@ -60,6 +62,10 @@ export function buildAccounts({ expenses = [], incomes = [], generalExpenses = [
 
   const project = [
     ...expenses.map((r) => row(r, "exp", "expense", r.amount, r.description || r.payee, projectName.get(r.project_id))),
+    // Settled invoices with no expense or income record of their own. Their account is the
+    // one in the "Payment Source" column of the invoice list (payment_method).
+    ...openInvoices(invoices.filter((i) => i.status === "transferred"), expenses, incomes).map((r) => row({ ...r, payment_source: r.payment_method || r.payment_source }, "inv", r.type === "income" ? "income" : "expense", r.total_amount,
+      r.vendor_client || r.description, [projectName.get(r.project_id), `Τιμολόγιο ${r.invoice_number || ""}`.trim()].filter(Boolean).join(" · "))),
     ...incomes.map((r) => row(r, "inc", "income", r.amount, r.description || r.source, projectName.get(r.project_id))),
   ];
   // A payment from a PRVK account that was written both on the project and on the company counts once.

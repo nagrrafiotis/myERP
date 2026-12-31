@@ -105,6 +105,7 @@ export default function Accounts() {
     payroll: useList("payroll", "Payroll", "-payment_date", isAdmin),
     bankTransactions: useList("bank-transactions", "BankTransaction", "-date", isAdmin),
     paymentSources: useList("paymentSources", "PaymentSource", "name", isAdmin),
+    invoices: useList("invoices", "Invoice", "-created_date", isAdmin),
     projects: useList("projects", "Project", "-created_date", isAdmin),
   };
   const list = Object.values(queries);
@@ -173,7 +174,7 @@ export default function Accounts() {
         <Group title="PRVK" rows={prvk} onOpen={setOpen}
           note="Έσοδα και έξοδα της εταιρείας, μισθοδοσία, και έξοδα έργων που πληρώθηκαν από λογαριασμό PRVK. Στα έσοδα, ο λογαριασμός δείχνει από πού ήρθαν τα χρήματα." />
         <Group title="Λογαριασμοί έργων" rows={others} onOpen={setOpen}
-          note="Έσοδα και έξοδα των έργων που δεν πέρασαν από λογαριασμό PRVK." />
+          note="Έσοδα, έξοδα και τιμολόγια των έργων που δεν πέρασαν από λογαριασμό PRVK." />
       </div>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>

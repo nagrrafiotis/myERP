@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -295,6 +296,9 @@ export default function Expenses() {
 
   const sameSource = (value, filter) =>
     filter === "all" || (value || "").trim().toLowerCase() === filter.toLowerCase();
+
+  // Invoices that do not also exist as expense or income records
+  const unrecordedIds = React.useMemo(() => new Set(openInvoices(invoices, expenses, incomes).map(i => i.id)), [invoices, expenses, incomes]);
 
   const deleteInvoiceMutation = useMutation({
     mutationFn: (id) => base44.entities.Invoice.delete(id),
@@ -891,7 +895,7 @@ export default function Expenses() {
                                 <span className="text-sm font-semibold">Σύνολο:</span>
                                 <span className="font-bold text-lg">
                                   {formatCurrency(
-                                    filteredInvoices.filter(i => i.type === "expense" && i.status !== "transferred").reduce((s, i) => s + (i.total_amount || 0), 0) +
+                                    filteredInvoices.filter(i => i.type === "expense" && unrecordedIds.has(i.id)).reduce((s, i) => s + (i.total_amount || 0), 0) +
                                     filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0)
                                   )}
                                 </span>
@@ -899,7 +903,7 @@ export default function Expenses() {
                             </div>
 
                             {/* Breakdown by Phase / Category / Subcategory */}
-                            <InvoiceBreakdown invoices={filteredInvoices} expenses={filteredExpenses} />
+                            <InvoiceBreakdown invoices={filteredInvoices.filter(i => unrecordedIds.has(i.id))} expenses={filteredExpenses} />
                           </div>
                         )}
                       </div>

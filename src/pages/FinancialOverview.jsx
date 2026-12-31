@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -55,8 +56,8 @@ export default function FinancialOverview() {
     refetchOnWindowFocus: false,
   });
 
-  // Transferred invoices already exist as expense or income records
-  const invoices = allInvoices.filter(i => i.status !== "transferred");
+  // Skip invoices that already exist as expense or income records
+  const invoices = openInvoices(allInvoices, expenses, incomes);
 
   const fmt = (amount) =>
     new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(amount || 0);

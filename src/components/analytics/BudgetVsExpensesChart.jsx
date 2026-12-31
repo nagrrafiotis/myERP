@@ -1,5 +1,6 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell, ReferenceLine
@@ -71,6 +72,9 @@ export default function BudgetVsExpensesChart() {
     refetchInterval: 30000,
   });
 
+  // Skip invoices that already exist as Expense records
+  const unrecorded = openInvoices(invoices, expenses);
+
   // Build per-project data
   const chartData = projects
     .map((project) => {
@@ -82,8 +86,8 @@ export default function BudgetVsExpensesChart() {
         .filter(e => e.project_id === project.id)
         .reduce((sum, e) => sum + (e.amount || 0), 0);
 
-      const invoicesTotal = invoices
-        .filter(inv => inv.project_id === project.id && inv.type === "expense" && inv.status !== "transferred")
+      const invoicesTotal = unrecorded
+        .filter(inv => inv.project_id === project.id && inv.type === "expense")
         .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
 
       const actualTotal = expensesTotal + invoicesTotal;

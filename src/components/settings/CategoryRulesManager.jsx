@@ -90,7 +90,7 @@ export default function CategoryRulesManager() {
   return (
     <Card className="bg-white shadow-sm">
       <CardHeader className="border-b border-gray-100">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Zap className="w-5 h-5 text-[#c9a962]" />
             <div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { isBackupDue } from "@/lib/backupDue";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -213,7 +214,7 @@ export default function Layout({ children, currentPageName }) {
                   <item.icon className="w-5 h-5" />
                   <span className="font-medium">{item.name}</span>
                 </Link>
-                {item.page === "Settings" && (user?.last_settings_saved_date || user?.last_backup_download_date) && (
+                {item.page === "Settings" && (user?.last_settings_saved_date || user?.role === "admin") && (
                   <div className="px-4 pb-1 space-y-0.5">
                     {user?.last_settings_saved_date && (
                       <div className="flex items-center gap-1 text-[10px] text-gray-400">
@@ -221,10 +222,10 @@ export default function Layout({ children, currentPageName }) {
                         <span>Saved: {format(new Date(user.last_settings_saved_date), 'dd/MM HH:mm')}</span>
                       </div>
                     )}
-                    {user?.last_backup_download_date && (
-                      <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                    {user?.role === "admin" && (
+                      <div className={`flex items-center gap-1 text-[10px] ${isBackupDue(user) ? "text-amber-700 font-medium" : "text-gray-400"}`}>
                         <Clock className="w-2.5 h-2.5 shrink-0" />
-                        <span>Backup: {format(new Date(user.last_backup_download_date), 'dd/MM HH:mm')}</span>
+                        <span>Backup: {user.last_backup_download_date ? format(new Date(user.last_backup_download_date), 'dd/MM HH:mm') : "κανένα ακόμα"}</span>
                       </div>
                     )}
                   </div>

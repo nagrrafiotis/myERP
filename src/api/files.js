@@ -27,10 +27,8 @@ export function unsignFiles(record) {
 }
 
 export async function signFiles(records) {
-  const paths = new Set();
-  records.forEach((r) => mapRecord(r, (s) => (s.startsWith(PREFIX) && paths.add(s.slice(PREFIX.length)), s)));
-  if (!paths.size) return records;
-  const list = [...paths];
+  const list = storedPaths(records);
+  if (!list.length) return records;
   const links = new Map();
   for (let i = 0; i < list.length; i += 500) {
     const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(list.slice(i, i + 500), HOURS * 3600);
@@ -38,4 +36,33 @@ export async function signFiles(records) {
     data?.forEach((d) => d.signedUrl && links.set(d.path, d.signedUrl));
   }
   return records.map((r) => mapRecord(r, (s) => (s.startsWith(PREFIX) ? links.get(s.slice(PREFIX.length)) || s : s)));
+}
+
+// The backup works with the stored paths themselves.
+export function storedPaths(records) {
+  const paths = new Set();
+  records.forEach((r) => mapRecord(r, (s) => (s.startsWith(PREFIX) && paths.add(s.slice(PREFIX.length)), s)));
+  return [...paths];
+}
+
+export async function downloadStored(path) {
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error) throw error;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+export async function missingFiles(paths) {
+  const missing = [];
+  for (let i = 0; i < paths.length; i += 500) {
+    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 500), 60);
+    if (error) throw error;
+    missing.push(...data.filter((d) => !d.signedUrl).map((d) => d.path));
+  }
+  return missing;
+}
+
+const TYPES = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic" };
+export async function uploadStored(path, bytes) {
+  const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, { contentType: TYPES[path.split(".").pop().toLowerCase()] });
+  if (error) throw error;
 }

@@ -13,3 +13,7 @@ React app on Supabase (project `PRVK ERP`, Frankfurt).
 ## Hosting
 
 The app runs on Cloudflare Workers as static files (`wrangler.jsonc`). Every push to the production branch chosen in Cloudflare (Settings > Build > Branch control) runs `npm run build` and then `npx wrangler deploy`.
+
+## Backup
+
+Settings > «Αντίγραφο ασφαλείας» (admin only) downloads one ZIP with every table (`data.json`, `myERP.xlsx`) and every referenced file. Restoring adds only what is missing, with the original ids; it never changes existing records.

@@ -9,9 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const DAY = 24 * 3600 * 1000;
 const time = (date) => format(new Date(date), "dd/MM/yyyy HH:mm");
 
-function State({ status }) {
+function State({ status, hasScript }) {
   if (!status) return <p className="text-sm text-gray-500">Δεν έχει συνδεθεί ακόμα.</p>;
-  if (!status.last_backup_date) return <p className="text-sm text-amber-700">Το κλειδί δημιουργήθηκε. Περιμένω το πρώτο αντίγραφο από το Google.</p>;
+  if (!status.last_backup_date) return <p className="text-sm text-amber-700">Περιμένω το πρώτο αντίγραφο από το Google.{!hasScript && " Αν δεν έβαλες το κείμενο στο Google, πάτα «Νέα σύνδεση» για να το πάρεις ξανά μαζί με τα βήματα."}</p>;
   const late = Date.now() - new Date(status.last_backup_date) > DAY;
   return (
     <p className={`text-sm ${late ? "text-red-600" : "text-emerald-700"}`}>
@@ -57,7 +57,7 @@ export default function DriveBackupCard() {
         </div>
       </CardHeader>
       <CardContent className="pt-6 space-y-4">
-        {!isLoading && !error && <State status={status} />}
+        {!isLoading && !error && <State status={status} hasScript={!!script} />}
         <div className="flex flex-wrap gap-3">
           <Button onClick={connect} disabled={isLoading || !!error} className="bg-[#1e3a5f] hover:bg-[#152a45]">{status ? "Νέα σύνδεση" : "Σύνδεση με Google Drive"}</Button>
           {status && <Button variant="outline" onClick={disconnect}>Αποσύνδεση</Button>}

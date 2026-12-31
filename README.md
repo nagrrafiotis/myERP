@@ -9,3 +9,7 @@ React app on Supabase (project `PRVK ERP`, Frankfurt).
 - New accounts start as `pending`. The first admin is set in the database; admins approve the rest in Settings.
 - `base44/` is the old app's definition, kept until its data has been moved.
 - Do not merge into `main` while the old app is in use: Base44 reads `main`.
+
+## Hosting
+
+The app runs on Cloudflare Workers as static files (`wrangler.jsonc`). Every push to the production branch chosen in Cloudflare (Settings > Build > Branch control) runs `npm run build` and then `npx wrangler deploy`.

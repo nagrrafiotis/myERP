@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -286,7 +287,7 @@ export default function FailedImports() {
             description: item.description || "",
             date: item.date || new Date().toISOString().split("T")[0],
             amount: Number(item.amount),
-            payment_source: item.payment_source || "",
+            payment_source: matchPaymentSource(item.payment_source, paymentSources),
           });
           newItems[idx] = { ...item, done: true, error: null };
         } catch (err) {

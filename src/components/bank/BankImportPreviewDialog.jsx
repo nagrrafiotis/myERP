@@ -1,3 +1,5 @@
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import React, { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,6 @@ export default function BankImportPreviewDialog({
   onClose,
   preview,
   paymentSources = [],
-  existingSources = [],
   onConfirm,
   importing,
 }) {
@@ -81,16 +82,14 @@ export default function BankImportPreviewDialog({
   const setSourceForRow = (i, val) =>
     setSources((prev) => ({ ...prev, [i]: val }));
 
+  // Names in the file count only when they are in Payment Sources.
+  const sourceOf = (i) => sources[i] ?? matchPaymentSource(rows[i]?.payment_source, paymentSources);
+
   const selectedFinal = useMemo(
     () => [...selected]
-      .map((i) => ({ ...rows[i], payment_source: sources[i] || rows[i].payment_source || "" }))
+      .map((i) => ({ ...rows[i], payment_source: sourceOf(i) }))
       .filter(Boolean),
-    [selected, sources, rows]
-  );
-
-  const sourceOptions = useMemo(
-    () => [...new Set([...existingSources, ...paymentSources.map((p) => p.name)].filter(Boolean))],
-    [existingSources, paymentSources]
+    [selected, sources, rows, paymentSources]
   );
 
   return (
@@ -127,22 +126,12 @@ export default function BankImportPreviewDialog({
                 Όλες οι νέες ({freshRows.length})
               </label>
               <div className="flex items-center gap-1">
-                <Input
-                  value={applyAll}
-                  onChange={(e) => setApplyAll(e.target.value)}
-                  placeholder="Πηγή για επιλεγμένες"
-                  list="import-ps"
-                  className="w-44 h-8"
-                />
+                <PaymentSourceSelect value={applyAll} onChange={setApplyAll} emptyLabel="Πηγή για επιλεγμένες" className="w-48 h-8" />
                 <Button size="sm" variant="outline" onClick={applySourceToSelected} disabled={selected.size === 0 || !applyAll}>
                   Εφαρμογή
                 </Button>
               </div>
             </div>
-
-            <datalist id="import-ps">
-              {sourceOptions.map((s) => <option key={s} value={s} />)}
-            </datalist>
 
             <div className="border rounded-lg overflow-hidden max-h-[55vh] overflow-y-auto">
               <table className="w-full text-sm">
@@ -184,12 +173,11 @@ export default function BankImportPreviewDialog({
                         </span>
                       </td>
                       <td className="px-2 py-1.5">
-                        <Input
-                          value={sources[i] || ""}
-                          onChange={(e) => setSourceForRow(i, e.target.value)}
-                          placeholder="—"
-                          list="import-ps"
-                          className="h-7 text-xs"
+                        <PaymentSourceSelect
+                          value={sourceOf(i)}
+                          onChange={(v) => setSourceForRow(i, v)}
+                          emptyLabel={r.payment_source && !matchPaymentSource(r.payment_source, paymentSources) ? `— (στο αρχείο: ${r.payment_source})` : "—"}
+                          className="h-7 px-1 text-xs min-w-[130px]"
                           disabled={r._isDuplicate}
                         />
                       </td>

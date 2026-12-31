@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -53,11 +54,6 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
     }
   }, [income, open]);
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-    enabled: open,
-  });
 
   const { data: dropdownLists = [] } = useQuery({
     queryKey: ["dropdown-lists"],
@@ -224,21 +220,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
 
             <div className="col-span-2">
               <Label>Payment Source</Label>
-              <Select
-                value={formData.payment_source}
-                onValueChange={(value) => setFormData({ ...formData, payment_source: value })}
-              >
-                <SelectTrigger className="mt-1.5">
-                  <SelectValue placeholder="Select payment source" />
-                </SelectTrigger>
-                <SelectContent>
-                  {paymentSources.map((ps) => (
-                    <SelectItem key={ps.id} value={ps.name}>
-                      {ps.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PaymentSourceSelect className="mt-1.5" value={formData.payment_source} onChange={(value) => setFormData({ ...formData, payment_source: value })} />
             </div>
           </div>
 

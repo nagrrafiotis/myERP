@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +19,6 @@ export default function EditInvoiceDialog({ open, onClose, invoice, projects, on
     if (invoice) setForm({ ...invoice });
   }, [invoice]);
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-  });
 
   const { data: subcategories = [] } = useQuery({
     queryKey: ["subcategories"],
@@ -176,26 +173,11 @@ export default function EditInvoiceDialog({ open, onClose, invoice, projects, on
             </div>
             <div>
               <Label className="text-xs">Payment Source</Label>
-              <Select value={form.payment_source || ""} onValueChange={(v) => set("payment_source", v)}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Select" /></SelectTrigger>
-                <SelectContent>
-                  {paymentSources.map(ps => <SelectItem key={ps.id} value={ps.name}>{ps.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <PaymentSourceSelect value={form.payment_source} onChange={(v) => set("payment_source", v)} />
             </div>
             <div>
               <Label className="text-xs">Payment Method</Label>
-              <Select value={form.payment_method || ""} onValueChange={(v) => set("payment_method", v)}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Select method" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="cash">Cash</SelectItem>
-                  <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                  <SelectItem value="check">Check</SelectItem>
-                  <SelectItem value="credit_card">Credit Card</SelectItem>
-                  <SelectItem value="debit_card">Debit Card</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <PaymentSourceSelect value={form.payment_method} onChange={(v) => set("payment_method", v)} />
             </div>
             <div className="col-span-2">
               <Label className="text-xs">Description</Label>

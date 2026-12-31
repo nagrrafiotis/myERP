@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from "react";
 import * as XLSX from "xlsx";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applyRules } from "@/lib/categoryRules";
 import { Button } from "@/components/ui/button";
@@ -394,6 +395,7 @@ export default function ExpenseImporter() {
       return {
         ...row,
         project_id: suggestedProject?.id || defaultProjectId,
+        payment_source: matchPaymentSource(row.payment_source, paymentSources),
         amount: Number(row.amount) || 0,
         category: ruleMatch?.category || (CATEGORY_OPTIONS.includes(row.category) ? row.category : "general_expenses"),
         subcategory: ruleMatch?.subcategory || row.subcategory || "",
@@ -482,7 +484,7 @@ export default function ExpenseImporter() {
             description: item.description || "",
             date: item.date || today,
             amount: item.amount,
-            payment_source: item.payment_source || "",
+            payment_source: matchPaymentSource(item.payment_source, paymentSources),
           });
           newItems[idx] = { ...item, imported: true, error: null };
         } catch (err) {

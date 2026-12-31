@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect, { usePaymentSources } from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,8 @@ export default function GeneralExpensesTable() {
     queryKey: ["contacts-list"],
     queryFn: () => base44.entities.Contact.list("name"),
   });
+  const paymentSources = usePaymentSources();
+  const partnerCash = paymentSources.find(s => /cash.*prvk/i.test(s.name))?.name || "";
   const partnerContacts = contacts.filter(c => c.category === "partner");
 
   const { data: expenses = [], isLoading } = useQuery({
@@ -344,14 +347,14 @@ export default function GeneralExpensesTable() {
             </div>
             <div>
               <label className="text-xs font-medium text-gray-500 mb-1 block">Πηγή πληρωμής</label>
-              <Input value={form.payment_source} onChange={e => setForm(f => ({ ...f, payment_source: e.target.value }))} placeholder="Τράπεζα, μετρητά..." />
+              <PaymentSourceSelect value={form.payment_source} onChange={v => setForm(f => ({ ...f, payment_source: v }))} />
             </div>
             <div className="flex items-center gap-2 pt-1">
               <input id="ge-partner-cash" type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[#1e3a5f]"
                 checked={!!form.is_partner_cash}
                 onChange={e => {
                   const c = e.target.checked;
-                  setForm(f => ({ ...f, is_partner_cash: c, partner: c ? f.partner : "", payment_source: c && !/cash|μετρητά|ταμείο/i.test(f.payment_source || "") ? "Cash (Ταμείο)" : f.payment_source }));
+                  setForm(f => ({ ...f, is_partner_cash: c, partner: c ? f.partner : "", payment_source: c && !/cash|μετρητά|ταμείο/i.test(f.payment_source || "") ? partnerCash : f.payment_source }));
                 }} />
               <label htmlFor="ge-partner-cash" className="text-sm text-gray-700 select-none">Πληρωμή σε εταίρο (cash)</label>
             </div>

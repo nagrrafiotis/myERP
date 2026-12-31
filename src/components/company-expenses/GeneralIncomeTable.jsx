@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -390,7 +391,7 @@ export default function GeneralIncomeTable() {
               </div>
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">Πηγή πληρωμής</label>
-                <Input value={form.payment_source} onChange={e => setForm(f => ({ ...f, payment_source: e.target.value }))} placeholder="Τράπεζα..." />
+                <PaymentSourceSelect value={form.payment_source} onChange={v => setForm(f => ({ ...f, payment_source: v }))} />
               </div>
             </div>
             <div>

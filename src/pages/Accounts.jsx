@@ -104,7 +104,7 @@ export default function Accounts() {
     generalIncomes: useList("general-income", "GeneralIncome", "-date", isAdmin),
     payroll: useList("payroll", "Payroll", "-payment_date", isAdmin),
     bankTransactions: useList("bank-transactions", "BankTransaction", "-date", isAdmin),
-    paymentSources: useList("payment-sources", "PaymentSource", "name", isAdmin),
+    paymentSources: useList("paymentSources", "PaymentSource", "name", isAdmin),
     projects: useList("projects", "Project", "-created_date", isAdmin),
   };
   const list = Object.values(queries);

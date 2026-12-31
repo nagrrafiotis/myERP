@@ -7,6 +7,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertCircle, CheckCircle2, Loader2, Check, XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQueryClient } from "@tanstack/react-query";
 
 const CATEGORY_OPTIONS = ["labor", "subcontractor", "materials", "equipment", "general_expenses"];
@@ -78,7 +79,7 @@ export default function FailedImportsPanel({ failedItems, onUpdateItems, project
             description: item.description || "",
             date: item.date || new Date().toISOString().split("T")[0],
             amount: item.amount,
-            payment_source: item.payment_source || "",
+            payment_source: matchPaymentSource(item.payment_source, paymentSources),
           });
           newItems[idx] = { ...item, done: true, error: null };
         } catch (err) {

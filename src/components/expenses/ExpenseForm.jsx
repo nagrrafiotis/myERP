@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { CalendarIcon, Users, Wrench, Package, Truck, Receipt, Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applyRules } from "@/lib/categoryRules";
 
@@ -68,8 +69,6 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
   const [newContactName, setNewContactName] = useState("");
   const [showNewSubcategory, setShowNewSubcategory] = useState(false);
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
-  const [showNewPaymentSource, setShowNewPaymentSource] = useState(false);
-  const [newPaymentSourceName, setNewPaymentSourceName] = useState("");
   
   const queryClient = useQueryClient();
   
@@ -85,11 +84,6 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
     enabled: open,
   });
   
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-    enabled: open,
-  });
 
   const { data: lists = [] } = useQuery({
     queryKey: ["dropdown-lists"],
@@ -131,15 +125,6 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
     },
   });
   
-  const createPaymentSourceMutation = useMutation({
-    mutationFn: (data) => base44.entities.PaymentSource.create(data),
-    onSuccess: (newSource) => {
-      queryClient.invalidateQueries({ queryKey: ["paymentSources"] });
-      setFormData({ ...formData, payment_source: newSource.name });
-      setShowNewPaymentSource(false);
-      setNewPaymentSourceName("");
-    },
-  });
   
   const filteredSubcategories = subcategories;
 
@@ -394,62 +379,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
 
           <div>
             <Label>Payment Source</Label>
-            {!showNewPaymentSource ? (
-              <div className="flex gap-2 mt-1.5">
-                <SearchableSelect
-                  value={formData.payment_source}
-                  onValueChange={(v) => setFormData({ ...formData, payment_source: v })}
-                  items={paymentSources.map(ps => ({ value: ps.name, label: ps.name }))}
-                  placeholder="Search payment source..."
-                  className="flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowNewPaymentSource(true)}
-                  className="shrink-0"
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-            ) : (
-              <div className="flex gap-2 mt-1.5">
-                <Input
-                  value={newPaymentSourceName}
-                  onChange={(e) => setNewPaymentSourceName(e.target.value)}
-                  placeholder="e.g., Bank 01, Cash, Cash X"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      if (newPaymentSourceName.trim()) {
-                        createPaymentSourceMutation.mutate({ name: newPaymentSourceName });
-                      }
-                    }
-                  }}
-                />
-                <Button
-                  type="button"
-                  onClick={() => {
-                    if (newPaymentSourceName.trim()) {
-                      createPaymentSourceMutation.mutate({ name: newPaymentSourceName });
-                    }
-                  }}
-                  disabled={!newPaymentSourceName.trim() || createPaymentSourceMutation.isPending}
-                >
-                  Add
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setShowNewPaymentSource(false);
-                    setNewPaymentSourceName("");
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            )}
+            <PaymentSourceSelect className="mt-1.5" value={formData.payment_source} onChange={(v) => setFormData({ ...formData, payment_source: v })} />
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t">

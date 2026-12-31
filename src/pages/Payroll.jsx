@@ -72,7 +72,7 @@ export default function Payroll() {
   });
 
   const { data: paymentSources = [] } = useQuery({
-    queryKey: ["payment-sources"],
+    queryKey: ["paymentSources"],
     queryFn: () => base44.entities.PaymentSource.list("name"),
   });
 

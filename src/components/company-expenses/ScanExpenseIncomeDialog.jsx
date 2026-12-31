@@ -1,5 +1,6 @@
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -160,6 +161,10 @@ export default function ScanExpenseIncomeDialog({ open, onClose, onSaved, mode =
                   <option value="">Επιλέξτε...</option>
                   {(isExpense ? EXPENSE_CATEGORIES : INCOME_CATEGORIES).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-gray-500 mb-1 block">Πηγή πληρωμής</label>
+                <PaymentSourceSelect value={result.payment_source} onChange={v => setResult(r => ({ ...r, payment_source: v }))} />
               </div>
               <div className="flex gap-2 pt-2">
                 <Button className="flex-1 bg-[#1e3a5f] hover:bg-[#152a45]" onClick={handleSave} disabled={saving}>

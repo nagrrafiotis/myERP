@@ -89,10 +89,12 @@ const extract = (bytes, wanted) =>
 
 export async function readBackup(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const { "data.json": json } = await extract(bytes, (name) => name === "data.json").catch(() => ({}));
-  const data = json && JSON.parse(strFromU8(json));
+  const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // a daily copy from Google Drive is the bare data.json
+  const { "data.json": json } = !isZip ? { "data.json": bytes } : await extract(bytes, (name) => name === "data.json").catch(() => ({}));
+  let data;
+  try { data = json && JSON.parse(strFromU8(json)); } catch { /* not ours, reported below */ }
   if (data?.app !== "myERP" || !data.tables) throw new Error("Αυτό το αρχείο δεν είναι αντίγραφο του myERP.");
-  return { bytes, data };
+  return { bytes: isZip ? bytes : null, data };
 }
 
 // Puts back only what is missing. Records that exist today are never changed.
@@ -106,7 +108,7 @@ export async function restoreBackup({ bytes, data }) {
     for (let i = 0; i < missing.length; i += 200) records += (await store.insert(table, missing.slice(i, i + 200))).length;
   }
   let files = 0;
-  if (!isDemo) {
+  if (bytes && !isDemo) {
     const lost = new Set((await missingFiles(storedPaths(Object.values(data.tables).flat()))).map((p) => `files/${p}`));
     const contents = lost.size ? await extract(bytes, (name) => lost.has(name)) : {};
     await inParallel(Object.entries(contents), 4, async ([name, content]) => {

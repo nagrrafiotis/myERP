@@ -7,6 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2, Settings as SettingsIcon, Download, Upload, Database, Pencil, Check, X, Palette, RefreshCw, Clock, Settings as SettingsGear, CheckSquare, Square, AlertTriangle, Loader2, Users, Eye } from "lucide-react";
 import ClientAccessManager from "@/components/settings/ClientAccessManager";
 import BackupCard from "@/components/settings/BackupCard";
+import DriveBackupCard from "@/components/settings/DriveBackupCard";
+import { isDemo } from "@/api/supabaseClient";
 import CategoryRulesManager from "@/components/settings/CategoryRulesManager";
 import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -521,6 +523,7 @@ export default function Settings() {
         </Card>
 
         {currentUser?.role === "admin" && <BackupCard user={currentUser} onDone={refetchUser} />}
+        {currentUser?.role === "admin" && !isDemo && <DriveBackupCard />}
 
         {/* Google Sheets */}
         <Card className="bg-white shadow-sm mb-8">

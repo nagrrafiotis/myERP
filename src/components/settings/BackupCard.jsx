@@ -81,7 +81,7 @@ export default function BackupCard({ user, onDone }) {
             <Upload className="w-4 h-4 mr-2" />
             Επαναφορά από αντίγραφο
           </Button>
-          <input ref={input} id="backup-restore" type="file" accept=".zip" className="hidden" onChange={restore} />
+          <input ref={input} id="backup-restore" type="file" accept=".zip,.json" className="hidden" onChange={restore} />
         </div>
         <p className={`text-sm ${isBackupDue(user) ? "text-amber-700" : "text-gray-500"}`}>
           {user?.last_backup_download_date

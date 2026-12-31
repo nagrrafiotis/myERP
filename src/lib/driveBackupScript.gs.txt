@@ -1,0 +1,115 @@
+// myERP: αυτόματο αντίγραφο στο Google Drive.
+// Διάλεξε «start» πάνω και πάτα Run μία φορά. Μετά τρέχει μόνο του κάθε 6 ώρες.
+// Το κλειδί μόνο διαβάζει δεδομένα. Μην το μοιραστείς.
+const KEY = "__KEY__";
+const ADDRESS = "__ADDRESS__";
+const FOLDER = "myERP αντίγραφα";
+const STOP_AFTER = 4.5 * 60 * 1000; // Google stops a script at 6 minutes
+
+function start() {
+  ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("backup").timeBased().everyHours(6).create();
+  backup();
+}
+
+function backup() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return; // another run is still working
+  try {
+    const began = Date.now();
+    const data = JSON.parse(ask("data").getContentText());
+    const root = folder(DriveApp.getRootFolder(), FOLDER);
+    saveDay(folder(root, "Ημερήσια"), data);
+    saveSheet(root, data.tables);
+    const finished = saveFiles(folder(root, "Αρχεία"), data.files, began);
+    ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === "goOn").forEach((t) => ScriptApp.deleteTrigger(t));
+    if (finished) ask("finished");
+    else ScriptApp.newTrigger("goOn").timeBased().after(60 * 1000).create();
+    console.log(finished ? "Το αντίγραφο ολοκληρώθηκε." : "Συνεχίζει μόνο του σε ένα λεπτό.");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function goOn() { backup(); }
+
+function ask(action, more) {
+  const answer = UrlFetchApp.fetch(ADDRESS, {
+    method: "post", contentType: "application/json", muteHttpExceptions: true,
+    payload: JSON.stringify(Object.assign({ key: KEY, action: action }, more)),
+  });
+  if (answer.getResponseCode() === 401) throw new Error("Το κλειδί δεν ισχύει πια. Κάνε ξανά τη σύνδεση από τις ρυθμίσεις του myERP.");
+  if (answer.getResponseCode() !== 200) throw new Error("Το myERP απάντησε με σφάλμα " + answer.getResponseCode());
+  return answer;
+}
+
+function folder(parent, name) {
+  const found = parent.getFoldersByName(name);
+  return found.hasNext() ? found.next() : parent.createFolder(name);
+}
+
+// One full copy a day. Kept for 30 days, and the first of each month for good.
+function saveDay(place, data) {
+  const day = (date) => "myERP-" + Utilities.formatDate(date, "Europe/Athens", "yyyy-MM-dd") + ".json";
+  const name = day(new Date());
+  const text = JSON.stringify(data);
+  const today = place.getFilesByName(name);
+  if (today.hasNext()) today.next().setContent(text);
+  else place.createFile(name, text, "application/json");
+  const oldest = day(new Date(Date.now() - 30 * 24 * 3600 * 1000));
+  const files = place.getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    const n = file.getName();
+    if (/^myERP-\d{4}-\d\d-\d\d\.json$/.test(n) && n < oldest && !/-01\.json$/.test(n)) file.setTrashed(true);
+  }
+}
+
+function saveSheet(root, tables) {
+  const name = "myERP δεδομένα";
+  const found = root.getFilesByName(name);
+  let book;
+  if (found.hasNext()) book = SpreadsheetApp.open(found.next());
+  else {
+    book = SpreadsheetApp.create(name);
+    DriveApp.getFileById(book.getId()).moveTo(root);
+  }
+  Object.keys(tables).forEach((table) => {
+    const rows = tables[table];
+    const sheet = book.getSheetByName(table) || book.insertSheet(table);
+    sheet.clear();
+    if (!rows.length) return;
+    const columns = Array.from(new Set(rows.reduce((all, r) => all.concat(Object.keys(r)), [])));
+    const cell = (v) => {
+      if (v === null || v === undefined) return "";
+      if (typeof v === "object") v = JSON.stringify(v);
+      if (typeof v !== "string") return v;
+      return (v.charAt(0) === "=" ? "'" : "") + v.slice(0, 45000);
+    };
+    const values = [columns].concat(rows.map((r) => columns.map((c) => cell(r[c]))));
+    // Text stays text, so that tax numbers and phones keep their first zero.
+    const formats = values.map((_, i) => columns.map((c) => (i === 0 || typeof rows[i - 1][c] !== "number" ? "@" : "General")));
+    sheet.getRange(1, 1, values.length, columns.length).setNumberFormats(formats).setValues(values);
+    sheet.setFrozenRows(1);
+  });
+  const empty = book.getSheets()[0];
+  if (!tables[empty.getName()] && book.getSheets().length > 1) book.deleteSheet(empty);
+}
+
+// Copies only files that are not in Drive yet. Never deletes any.
+function saveFiles(place, paths, began) {
+  const nameOf = (path) => path.replace(/\//g, "_");
+  const present = new Set();
+  const files = place.getFiles();
+  while (files.hasNext()) present.add(files.next().getName());
+  const missing = paths.filter((p) => !present.has(nameOf(p)));
+  for (let i = 0; i < missing.length; i += 20) {
+    const links = JSON.parse(ask("links", { paths: missing.slice(i, i + 20) }).getContentText());
+    for (const link of links) {
+      if (Date.now() - began > STOP_AFTER) return false;
+      if (!link.url) continue; // deleted in the meantime
+      place.createFile(UrlFetchApp.fetch(link.url).getBlob().setName(nameOf(link.path)));
+    }
+  }
+  return true;
+}

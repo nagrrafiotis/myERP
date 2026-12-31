@@ -1,5 +1,5 @@
 -- Stand-ins for what Supabase provides, so the migrations can be tested on plain Postgres.
-create role anon; create role authenticated;
+create role anon; create role authenticated; create role service_role;
 grant usage on schema public to anon, authenticated;
 create schema auth; create schema storage;
 grant usage on schema auth, storage to anon, authenticated;

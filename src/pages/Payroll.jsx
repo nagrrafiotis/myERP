@@ -13,6 +13,7 @@ import APDScanDialog from "@/components/payroll/APDScanDialog";
 import GeneralExpensesTable from "@/components/company-expenses/GeneralExpensesTable";
 import GeneralIncomeTable from "@/components/company-expenses/GeneralIncomeTable";
 import CombinedFinancesTable from "@/components/company-expenses/CombinedFinancesTable";
+import StudiesPanel from "@/components/company-expenses/StudiesPanel";
 import CashRegisterCard from "@/components/company-expenses/CashRegisterCard";
 import BankTransactionsTable from "@/components/bank/BankTransactionsTable";
 import ReconciliationPanel from "@/components/bank/ReconciliationPanel";
@@ -175,6 +176,7 @@ export default function Payroll() {
               <TabsTrigger value="payroll" className="whitespace-nowrap">Payroll Expenses</TabsTrigger>
               <TabsTrigger value="general" className="whitespace-nowrap">General Expenses</TabsTrigger>
               <TabsTrigger value="income" className="whitespace-nowrap">Income</TabsTrigger>
+              <TabsTrigger value="studies" className="whitespace-nowrap">Προσφορές/Μελέτες</TabsTrigger>
               <TabsTrigger value="bank" className="whitespace-nowrap">Bank List</TabsTrigger>
               <TabsTrigger value="reconciliation" className="whitespace-nowrap">Αντιστοίχιση</TabsTrigger>
             </TabsList>
@@ -387,6 +389,11 @@ export default function Payroll() {
           {/* ── GENERAL INCOME TAB ── */}
           <TabsContent value="income">
             <GeneralIncomeTable />
+          </TabsContent>
+
+          {/* ── OFFERS / STUDIES TAB ── */}
+          <TabsContent value="studies">
+            <StudiesPanel />
           </TabsContent>
 
           {/* ── BANK TRANSACTIONS TAB ── */}

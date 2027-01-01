@@ -18,7 +18,7 @@ select pg_temp.ok('the new key works', public.backup_check(current_setting('test
 select pg_temp.ok('the old key stopped working', not public.backup_check(current_setting('test.old')));
 select pg_temp.ok('a wrong key cannot report a finished backup', not public.backup_check('wrong', true));
 select pg_temp.ok('a finished backup is recorded', public.backup_check(current_setting('test.key'), true));
-select pg_temp.ok('the export has every table', (select count(*) from jsonb_object_keys(public.backup_export() -> 'tables')) = 27);
+select pg_temp.ok('the export has every table', (select count(*) from jsonb_object_keys(public.backup_export() -> 'tables')) = 29);
 select pg_temp.ok('the export has rows and files', jsonb_array_length(public.backup_export() #> '{tables,payroll}') > 0 and public.backup_export() -> 'files' ? 'a.pdf');
 reset role; set role authenticated;
 select pg_temp.ok('the admin sees the date', public.backup_status() ->> 'last_backup_date' is not null);

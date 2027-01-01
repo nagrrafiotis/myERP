@@ -5,7 +5,7 @@ React app on Supabase (project `PRVK ERP`, Frankfurt).
 - `npm run dev` / `npm run build`: build output goes to `dist/`. Serve `index.html` for unknown paths.
 - `VITE_DEMO=true npm run build -- --base ./`: demo with made-up data, no database.
 - `supabase/migrations`: tables and access rules, already applied to the project.
-- `supabase/tests`: run on plain Postgres in this order: `local_stub.sql`, the migrations, `access_rules.sql`, `cloud_backup.sql`.
+- `supabase/tests`: run on plain Postgres in this order: `local_stub.sql`, the migrations, `access_rules.sql`, `cloud_backup.sql`, `studies.sql`.
 - New accounts start as `pending`. The first admin is set in the database; admins approve the rest in Settings.
 - `base44/` is the old app's definition, kept until its data has been moved.
 - Do not merge into `main` while the old app is in use: Base44 reads `main`.

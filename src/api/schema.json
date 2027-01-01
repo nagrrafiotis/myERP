@@ -25,5 +25,7 @@
   "project_update": {"project_id": "text", "date": "date", "title": "text", "description": "text", "type": "text"},
   "subcategory": {"name": "text", "phase_id": "text"},
   "task": {"title": "text", "description": "text", "project_id": "text", "phase": "text", "status": "text", "priority": "text", "assignee": "text", "due_date": "date", "estimated_hours": "numeric", "tags": "jsonb"},
-  "work_days_report": {"project_id": "text", "date": "date", "protocol_number": "text", "project_registry_number": "text", "project_owner": "text", "total_work_days": "numeric", "phases": "jsonb", "file_url": "text"}
+  "work_days_report": {"project_id": "text", "date": "date", "protocol_number": "text", "project_registry_number": "text", "project_owner": "text", "total_work_days": "numeric", "phases": "jsonb", "file_url": "text"},
+  "study_offer": {"project_id": "text", "direction": "text", "phase": "text", "party": "text", "amount": "numeric", "position": "numeric", "notes": "text"},
+  "study_payment": {"offer_id": "text", "date": "date", "amount": "numeric", "vat_amount": "numeric", "method": "text", "to_confirm": "boolean", "notes": "text"}
 }

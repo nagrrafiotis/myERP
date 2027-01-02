@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { openInvoices } from "@/lib/openInvoices";
+import { VatSplit } from "@/components/shared/Vat";
+import { sumVat } from "@/lib/vat";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -470,6 +472,9 @@ export default function ProjectDetails() {
                 const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0)
                   + unrecordedInvoices.filter(inv => inv.type === "expense").reduce((s, inv) => s + (inv.total_amount || 0), 0);
 
+                const incomeVat = sumVat([...incomeInvoices, ...projectIncomes]);
+                const expensesVat = sumVat([...expenses, ...unrecordedInvoices.filter(inv => inv.type === "expense")]);
+
                 if (totalIncome === 0 && projectIncomes.length === 0) return null;
 
                 const formatC = (v) => new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(v || 0);
@@ -511,11 +516,11 @@ export default function ProjectDetails() {
                     <div className="bg-gray-50 border-t border-gray-200 px-5 py-3 flex flex-wrap gap-6 justify-end text-sm">
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">Σύνολο Εξόδων:</span>
-                        <span className="font-bold text-red-600">{formatC(totalExpenses)}</span>
+                        <span className="font-bold text-red-600">{formatC(totalExpenses)}<VatSplit total={totalExpenses} vat={expensesVat} /></span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">Σύνολο Εσόδων:</span>
-                        <span className="font-bold text-emerald-600">{formatC(totalIncome)}</span>
+                        <span className="font-bold text-emerald-600">{formatC(totalIncome)}<VatSplit total={totalIncome} vat={incomeVat} /></span>
                       </div>
                       <div className={`flex items-center gap-2 px-3 py-1 rounded-lg ${(totalIncome - totalExpenses) >= 0 ? "bg-emerald-100" : "bg-red-50"}`}>
                         <span className="text-gray-700 font-medium">Καθαρό:</span>

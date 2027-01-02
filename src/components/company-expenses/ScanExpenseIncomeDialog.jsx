@@ -4,6 +4,7 @@ import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { VatInput } from "@/components/shared/Vat";
 import { ScanLine, ImageIcon, Loader2, CheckCircle2 } from "lucide-react";
 
 const EXPENSE_CATEGORIES = [
@@ -51,6 +52,7 @@ export default function ScanExpenseIncomeDialog({ open, onClose, onSaved, mode =
 - invoice_number: αριθμός τιμολογίου (string ή null)
 - date: ημερομηνία YYYY-MM-DD (string ή null)
 - amount: συνολικό ποσό με ΦΠΑ (number)
+- vat_amount: ποσό ΦΠΑ μέσα στο συνολικό (number ή null)
 - category: κατηγορία από τη λίστα [${isExpense ? EXPENSE_CATEGORIES.join(", ") : INCOME_CATEGORIES.join(", ")}]
 - notes: επιπλέον σημειώσεις (string ή null)
 Αν κάποιο πεδίο δεν υπάρχει, άφησε null.`,
@@ -63,6 +65,7 @@ export default function ScanExpenseIncomeDialog({ open, onClose, onSaved, mode =
           invoice_number: { type: "string" },
           date: { type: "string" },
           amount: { type: "number" },
+          vat_amount: { type: "number" },
           category: { type: "string" },
           notes: { type: "string" }
         }
@@ -74,11 +77,12 @@ export default function ScanExpenseIncomeDialog({ open, onClose, onSaved, mode =
 
   const handleSave = async () => {
     setSaving(true);
-    const data = { ...result, amount: parseFloat(result.amount) || 0 };
+    const data = { ...result, amount: parseFloat(result.amount) || 0, vat_amount: parseFloat(result.vat_amount) || 0 };
     if (isExpense) {
       await base44.entities.GeneralExpense.create(data);
     } else {
-      await base44.entities.GeneralIncome.create(data);
+      const { amount, ...income } = data;
+      await base44.entities.GeneralIncome.create({ ...income, net_amount: Math.round((amount - data.vat_amount) * 100) / 100, total_amount: amount });
     }
     onSaved();
     handleClose();
@@ -146,8 +150,12 @@ export default function ScanExpenseIncomeDialog({ open, onClose, onSaved, mode =
                   <Input value={result.invoice_number || ""} onChange={e => setResult(r => ({ ...r, invoice_number: e.target.value }))} />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-500 mb-1 block">Ποσό (€)</label>
+                  <label className="text-xs font-medium text-gray-500 mb-1 block">Σύνολο με ΦΠΑ (€)</label>
                   <Input type="number" step="0.01" value={result.amount || ""} onChange={e => setResult(r => ({ ...r, amount: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-gray-500 mb-1 block">ΦΠΑ μέσα στο σύνολο (€)</label>
+                  <VatInput value={result.vat_amount} total={result.amount} onChange={v => setResult(r => ({ ...r, vat_amount: v }))} />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-gray-500 mb-1 block">Ημερομηνία</label>

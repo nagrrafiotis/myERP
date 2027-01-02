@@ -18,6 +18,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, Plus, Receipt } from "lucide-react";
 import { format } from "date-fns";
+import { VatInput } from "@/components/shared/Vat";
 
 export default function IncomeForm({ income, projects, open, onClose, onSubmit }) {
   const [formData, setFormData] = useState(
@@ -27,6 +28,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
       description: "",
       date: new Date().toISOString().split("T")[0],
       amount: "",
+        vat_amount: "",
       payment_source: "",
       category: "sales",
     }
@@ -48,6 +50,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
         description: "",
         date: new Date().toISOString().split("T")[0],
         amount: "",
+        vat_amount: "",
         payment_source: "",
         category: "sales",
       });
@@ -87,6 +90,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
     await onSubmit({
       ...formData,
       amount: parseFloat(formData.amount),
+      vat_amount: parseFloat(formData.vat_amount) || 0,
     });
     setIsSaving(false);
   };
@@ -216,6 +220,10 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
                 className="mt-1.5"
                 required
               />
+            </div>
+            <div>
+              <Label>ΦΠΑ μέσα στο ποσό (€)</Label>
+              <VatInput className="mt-1.5" value={formData.vat_amount} total={formData.amount} onChange={(v) => setFormData({ ...formData, vat_amount: v })} />
             </div>
 
             <div className="col-span-2">

@@ -32,6 +32,7 @@ export default function TransferInvoiceDialog({ invoice, projects, onClose, onTr
         description: invoice.description || invoice.invoice_number || "",
         date: invoice.date || new Date().toISOString().split("T")[0],
         amount: invoice.total_amount,
+        vat_amount: invoice.tax_amount || 0,
         payment_source: paymentSource || undefined,
       });
     } else {
@@ -41,6 +42,7 @@ export default function TransferInvoiceDialog({ invoice, projects, onClose, onTr
         description: invoice.description || invoice.invoice_number || "",
         date: invoice.date || new Date().toISOString().split("T")[0],
         amount: invoice.total_amount,
+        vat_amount: invoice.tax_amount || 0,
         payment_source: paymentSource || undefined,
         category: invoice.category || "other",
       });

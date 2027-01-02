@@ -2,6 +2,7 @@
 // Bank list rows are not added: they are the same payments seen from the bank's side.
 
 import { openInvoices } from "@/lib/openInvoices";
+import { vatOf, sumVat } from "@/lib/vat";
 
 const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
 const key = (s) => clean(s).toLocaleLowerCase("el");
@@ -21,7 +22,9 @@ export function accountKind(name) {
 export function totals(rows) {
   const income = sum(rows.filter((r) => r.type === "income"));
   const expense = sum(rows.filter((r) => r.type === "expense"));
-  return { income, expense, net: Math.round((income - expense) * 100) / 100, count: rows.length };
+  const incomeVat = sumVat(rows.filter((r) => r.type === "income"));
+  const expenseVat = sumVat(rows.filter((r) => r.type === "expense"));
+  return { income, expense, incomeVat, expenseVat, net: Math.round((income - expense) * 100) / 100, count: rows.length };
 }
 
 // Company expenses written more times than the bank list shows them.
@@ -49,7 +52,7 @@ export function buildAccounts({ expenses = [], incomes = [], generalExpenses = [
     const k = key(r.payment_source);
     if (k && !names.has(k)) names.set(k, clean(r.payment_source));
     const account = k ? names.get(k) : NO_ACCOUNT;
-    return { id: `${table}-${r.id}`, type, amount: Number(amount) || 0, description: description || "—", detail: detail || "", date: date || "", account, kind: accountKind(account) };
+    return { id: `${table}-${r.id}`, type, amount: Number(amount) || 0, vat_amount: vatOf(r), description: description || "—", detail: detail || "", date: date || "", account, kind: accountKind(account) };
   };
 
   const companyExpenses = generalExpenses.map((r) => row(r, "ge", "expense", r.amount, r.description, r.payee || r.category));

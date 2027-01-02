@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { openInvoices } from "@/lib/openInvoices";
+import { VatSplit } from "@/components/shared/Vat";
+import { sumVat } from "@/lib/vat";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -66,6 +68,8 @@ export default function FinancialOverview() {
   const totalDirectExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   const totalInvoiceExpenses = invoices.filter(i => i.type === "expense").reduce((sum, i) => sum + (i.total_amount || 0), 0);
   const totalExpenses = totalDirectExpenses + totalInvoiceExpenses;
+  const incomeVat = sumVat(incomes);
+  const expensesVat = sumVat([...expenses, ...invoices.filter(i => i.type === "expense")]);
   const netProfit = totalIncome - totalExpenses;
   const totalBudget = projects.reduce((sum, p) => {
     const pBudgetItems = budgetItems.filter(b => b.project_id === p.id);
@@ -92,6 +96,8 @@ export default function FinancialOverview() {
       status: p.status,
       budget,
       expenses: totalExpenses,
+      expensesVat: sumVat([...expenses, ...invoices.filter(i => i.type === "expense")].filter(r => r.project_id === p.id)),
+      incomeVat: sumVat(incomes.filter(i => i.project_id === p.id)),
       expensesBreakdown: { direct: pExpenses, invoices: pInvoiceExpenses },
       income: pIncome,
       net: pIncome - totalExpenses,
@@ -127,10 +133,10 @@ export default function FinancialOverview() {
 
   const exportCSV = () => {
     const rows = [
-      ["Project", "Budget (€)", "Expenses (€)", "Income (€)", "Net (€)", "Budget Used %"],
-      ...projectStats.map(p => [p.name, p.budget, p.expenses, p.income, p.net, p.budgetUsed.toFixed(1)]),
+      ["Project", "Budget (€)", "Expenses (€)", "από αυτά ΦΠΑ (€)", "Income (€)", "από αυτά ΦΠΑ (€)", "Net (€)", "Budget Used %"],
+      ...projectStats.map(p => [p.name, p.budget, p.expenses, p.expensesVat, p.income, p.incomeVat, p.net, p.budgetUsed.toFixed(1)]),
       [],
-      ["OVERALL", totalBudget, totalExpenses, totalIncome, netProfit, ""],
+      ["OVERALL", totalBudget, totalExpenses, expensesVat, totalIncome, incomeVat, netProfit, ""],
     ];
     const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
@@ -172,8 +178,8 @@ export default function FinancialOverview() {
         {/* Top KPIs */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           {[
-            { label: "Total Income", value: fmt(totalIncome), icon: TrendingUp, color: "bg-emerald-50 border-emerald-200 text-emerald-700", iconColor: "text-emerald-600" },
-            { label: "Total Expenses", value: fmt(totalExpenses), icon: TrendingDown, color: "bg-red-50 border-red-200 text-red-700", iconColor: "text-red-600" },
+            { label: "Total Income", value: fmt(totalIncome), total: totalIncome, vat: incomeVat, icon: TrendingUp, color: "bg-emerald-50 border-emerald-200 text-emerald-700", iconColor: "text-emerald-600" },
+            { label: "Total Expenses", value: fmt(totalExpenses), total: totalExpenses, vat: expensesVat, icon: TrendingDown, color: "bg-red-50 border-red-200 text-red-700", iconColor: "text-red-600" },
             { label: "Net Profit / Loss", value: fmt(netProfit), icon: DollarSign, color: netProfit >= 0 ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-orange-50 border-orange-200 text-orange-700", iconColor: netProfit >= 0 ? "text-blue-600" : "text-orange-600" },
             { label: "Total Budget", value: fmt(totalBudget), icon: Target, color: "bg-purple-50 border-purple-200 text-purple-700", iconColor: "text-purple-600" },
           ].map((k, i) => (
@@ -185,6 +191,7 @@ export default function FinancialOverview() {
                 </CardHeader>
                 <CardContent className="px-5 pb-4">
                   <div className="text-xl font-bold">{k.value}</div>
+                  <VatSplit total={k.total} vat={k.vat} />
                 </CardContent>
               </Card>
             </motion.div>
@@ -288,6 +295,7 @@ export default function FinancialOverview() {
                   <div className="bg-red-50 rounded-xl p-3">
                     <p className="text-xs text-red-600 font-medium">Expenses</p>
                     <p className="text-lg font-bold text-red-900">{fmt(p.expenses)}</p>
+                    <VatSplit total={p.expenses} vat={p.expensesVat} />
                     {p.expensesBreakdown.invoices > 0 && (
                       <div className="mt-1 space-y-0.5">
                         <p className="text-[10px] text-red-400">Direct: {fmt(p.expensesBreakdown.direct)}</p>
@@ -298,6 +306,7 @@ export default function FinancialOverview() {
                   <div className="bg-emerald-50 rounded-xl p-3">
                     <p className="text-xs text-emerald-600 font-medium">Income</p>
                     <p className="text-lg font-bold text-emerald-900">{fmt(p.income)}</p>
+                    <VatSplit total={p.income} vat={p.incomeVat} />
                   </div>
                   <div className={`rounded-xl p-3 ${p.budgetRemaining >= 0 ? "bg-blue-50" : "bg-orange-50"}`}>
                     <p className={`text-xs font-medium ${p.budgetRemaining >= 0 ? "text-blue-600" : "text-orange-600"}`}>Budget Remaining</p>

@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SortableHeader, { applySort } from "@/components/ui/sort-select";
 import { MobileCard } from "@/components/shared/MobileCard";
+import { VatSplit } from "@/components/shared/Vat";
+import { vatOf, sumVat } from "@/lib/vat";
 
 const fmt = (n) => new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(n || 0);
 
@@ -60,6 +62,7 @@ export default function CombinedFinancesTable() {
       payment_source: r.payment_source || "",
       date: r.date || "",
       amount: -(r.amount || 0),
+      vat_amount: vatOf(r),
     }));
     const i = incomes.map((r) => ({
       id: r.id,
@@ -69,6 +72,7 @@ export default function CombinedFinancesTable() {
       payment_source: r.payment_source || "",
       date: r.date || "",
       amount: r.total_amount || r.net_amount || 0,
+      vat_amount: vatOf(r),
     }));
     return [...p, ...e, ...i];
   }, [payroll, expenses, incomes]);
@@ -99,8 +103,8 @@ export default function CombinedFinancesTable() {
       {/* Totals */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Σύνολο Εσόδων", value: fmt(totalIncome), color: "text-emerald-700", bg: "bg-emerald-100 text-emerald-700" },
-          { label: "Σύνολο Εξόδων", value: fmt(Math.abs(totalExpense)), color: "text-rose-700", bg: "bg-rose-100 text-rose-700" },
+          { label: "Σύνολο Εσόδων", value: fmt(totalIncome), total: totalIncome, vat: sumVat(filtered.filter((r) => r.amount > 0)), color: "text-emerald-700", bg: "bg-emerald-100 text-emerald-700" },
+          { label: "Σύνολο Εξόδων", value: fmt(Math.abs(totalExpense)), total: Math.abs(totalExpense), vat: sumVat(filtered.filter((r) => r.amount < 0)), color: "text-rose-700", bg: "bg-rose-100 text-rose-700" },
           { label: "Καθαρό Αποτέλεσμα", value: fmt(netTotal), color: netTotal >= 0 ? "text-emerald-700" : "text-rose-700", bg: "bg-[#1e3a5f]/10 text-[#1e3a5f]" },
         ].map((s) => (
           <div key={s.label} className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
@@ -111,6 +115,7 @@ export default function CombinedFinancesTable() {
               <div>
                 <p className="text-xs text-gray-500">{s.label}</p>
                 <p className={`text-lg font-bold tabular-nums ${s.color}`}>{s.value}</p>
+                <VatSplit total={s.total} vat={s.vat} />
               </div>
             </div>
           </div>
@@ -160,6 +165,7 @@ export default function CombinedFinancesTable() {
                   <th className="px-3 py-3 text-left"><SortableHeader label="Περιγραφή" field="description" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
                   <th className="px-3 py-3 text-left w-40"><SortableHeader label="Κατηγορία / Περίοδος" field="category" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
                   <th className="px-3 py-3 text-left w-36"><SortableHeader label="Πηγή" field="payment_source" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} /></th>
+                  <th className="px-3 py-3 text-right w-28 font-medium text-gray-600">ΦΠΑ</th>
                   <th className="px-3 py-3 text-right w-32"><SortableHeader label="Ποσό" field="amount" sortField={sortField} sortDirection={sortDirection} onSort={handleSort} align="right" /></th>
                 </tr>
               </thead>
@@ -173,6 +179,7 @@ export default function CombinedFinancesTable() {
                     <td className="px-3 py-3 font-medium text-[#1e3a5f] truncate">{r.description}</td>
                     <td className="px-3 py-3 text-gray-600 text-xs truncate">{r.category || "—"}</td>
                     <td className="px-3 py-3 text-gray-500 text-xs truncate">{r.payment_source || "—"}</td>
+                    <td className="px-3 py-3 text-right text-amber-700 tabular-nums">{r.vat_amount ? fmt(r.vat_amount) : "—"}</td>
                     <td className={`px-3 py-3 text-right font-semibold tabular-nums ${r.amount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
                       {r.amount >= 0 ? "+" : "−"}{fmt(Math.abs(r.amount))}
                     </td>
@@ -181,7 +188,7 @@ export default function CombinedFinancesTable() {
               </tbody>
               <tfoot className="bg-gray-50 border-t border-gray-200">
                 <tr>
-                  <td colSpan={5} className="px-3 py-3 font-semibold text-gray-600">
+                  <td colSpan={6} className="px-3 py-3 font-semibold text-gray-600">
                     Σύνολο ({filtered.length} εγγραφές) · Έσοδα {fmt(totalIncome)} · Έξοδα {fmt(Math.abs(totalExpense))}
                   </td>
                   <td className={`px-3 py-3 text-right font-bold tabular-nums ${netTotal >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
@@ -202,8 +209,9 @@ export default function CombinedFinancesTable() {
               key={`${r.type}-${r.id}`}
               title={r.description}
               titleRight={
-                <span className={`font-semibold tabular-nums ${r.amount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                <span className={`font-semibold tabular-nums text-right ${r.amount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
                   {r.amount >= 0 ? "+" : "−"}{fmt(Math.abs(r.amount))}
+                  <VatSplit total={Math.abs(r.amount)} vat={r.vat_amount} />
                 </span>
               }
               badge={<Badge className={`${TYPES[r.type].color} border-0 text-xs whitespace-nowrap`}>{TYPES[r.type].label}</Badge>}

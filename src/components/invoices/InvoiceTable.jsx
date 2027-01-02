@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useColumnWidths } from "@/hooks/useColumnWidths";
 import ResizableHeader from "@/components/shared/ResizableHeader";
+import { vatOf, sumVat } from "@/lib/vat";
 
 const categoryIcons = {
   labor: Users, subcontractor: Wrench, materials: Package, equipment: Truck, general_expenses: Receipt,
@@ -48,7 +49,7 @@ export default function InvoiceTable({
 }) {
   const exportToExcel = () => {
     const rows = [
-      ["Ημερομηνία", "Φάση", "Κατηγορία", "Υποκατηγορία", "Έργο", "Vendor / Client", "Επωνυμία", "ΑΦΜ", "Αρ. Τιμολογίου", "Τύπος", "Κατάσταση", "Πηγή Πληρωμής", "Σύνολο (€)", "Σημειώσεις"],
+      ["Ημερομηνία", "Φάση", "Κατηγορία", "Υποκατηγορία", "Έργο", "Vendor / Client", "Επωνυμία", "ΑΦΜ", "Αρ. Τιμολογίου", "Τύπος", "Κατάσταση", "Πηγή Πληρωμής", "Καθαρό (€)", "ΦΠΑ (€)", "Σύνολο (€)", "Σημειώσεις"],
       ...invoices.map(inv => {
         const projectName = projects?.find(p => p.id === inv.project_id)?.name || "";
         return [
@@ -64,12 +65,14 @@ export default function InvoiceTable({
           inv.type === "expense" ? "Expense" : "Income",
           inv.status === "transferred" ? "Transferred" : "Pending",
           inv.payment_method || "",
+          Math.round(((inv.total_amount || 0) - vatOf(inv)) * 100) / 100,
+          vatOf(inv),
           inv.total_amount ?? "",
           inv.notes || "",
         ];
       }),
       [],
-      ["", "", "", "", "", "", "", "", "", "ΣΥΝΟΛΟ", invoices.reduce((s, i) => s + (i.total_amount || 0), 0)],
+      ["", "", "", "", "", "", "", "", "", "", "", "ΣΥΝΟΛΟ", Math.round((invoices.reduce((s, i) => s + (i.total_amount || 0), 0) - sumVat(invoices)) * 100) / 100, sumVat(invoices), invoices.reduce((s, i) => s + (i.total_amount || 0), 0)],
     ];
     const bom = "\uFEFF";
     const csv = bom + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -82,7 +85,7 @@ export default function InvoiceTable({
   const [editingCell, setEditingCell] = useState(null);
   const [bulkField, setBulkField] = useState(null); // "phase" | "category" | "subcategory"
   const [viewingInvoice, setViewingInvoice] = useState(null);
-  const { widths, setColumnWidth, autoFitByHeader } = useColumnWidths("invoices", { date: 90, phase: 110, category: 130, subcategory: 140, project: 140, vendor: 160, afm: 110, invoice_num: 120, type: 90, status: 110, method: 130, total: 110 });
+  const { widths, setColumnWidth, autoFitByHeader } = useColumnWidths("invoices", { date: 90, phase: 110, category: 130, subcategory: 140, project: 140, vendor: 160, afm: 110, invoice_num: 120, type: 90, status: 110, method: 130, net: 110, vat: 100, total: 110 });
 
   const colClass = (col) => "whitespace-nowrap max-w-[160px] truncate";
   const queryClient = useQueryClient();
@@ -261,6 +264,8 @@ export default function InvoiceTable({
             <ResizableHeader width={widths.type} onResize={w => setColumnWidth("type", w)} onAutoFit={() => autoFitByHeader("type")} className="bg-gray-50" dataColumn="type">Type</ResizableHeader>
             <ResizableHeader width={widths.status} onResize={w => setColumnWidth("status", w)} onAutoFit={() => autoFitByHeader("status")} className="bg-gray-50" dataColumn="status">Status</ResizableHeader>
             <ResizableHeader width={widths.method} onResize={w => setColumnWidth("method", w)} onAutoFit={() => autoFitByHeader("method")} className="bg-gray-50" dataColumn="method">Payment Source</ResizableHeader>
+            <ResizableHeader width={widths.net} onResize={w => setColumnWidth("net", w)} onAutoFit={() => autoFitByHeader("net")} align="right" className="bg-gray-50" dataColumn="net">Καθαρό</ResizableHeader>
+            <ResizableHeader width={widths.vat} onResize={w => setColumnWidth("vat", w)} onAutoFit={() => autoFitByHeader("vat")} align="right" className="bg-gray-50" dataColumn="vat">ΦΠΑ</ResizableHeader>
             <ResizableHeader width={widths.total} onResize={w => setColumnWidth("total", w)} onAutoFit={() => autoFitByHeader("total")} align="right" className="bg-gray-50" dataColumn="total">Total</ResizableHeader>
             <TableHead className="bg-gray-50 w-28"></TableHead>
           </TableRow>
@@ -469,6 +474,8 @@ export default function InvoiceTable({
                    )}
                 </TableCell>
 
+                <TableCell className="text-right text-gray-700 whitespace-nowrap">{formatCurrency((invoice.total_amount || 0) - vatOf(invoice))}</TableCell>
+                <TableCell className="text-right text-amber-700 whitespace-nowrap">{vatOf(invoice) ? formatCurrency(vatOf(invoice)) : "—"}</TableCell>
                 <TableCell className="text-right font-semibold text-[#1e3a5f] whitespace-nowrap cursor-pointer" onClick={e => { e.stopPropagation(); setEditingCell(`total-${invoice.id}`); }}>
                    {editingCell === `total-${invoice.id}` ? (
                      <Input
@@ -512,6 +519,8 @@ export default function InvoiceTable({
           })}
           <TableRow className="bg-gray-50 border-t-2 border-gray-200">
             <TableCell colSpan={11} className="text-right font-bold text-gray-900">Total</TableCell>
+            <TableCell className="text-right font-bold text-gray-700 whitespace-nowrap">{formatCurrency(invoices.reduce((s, i) => s + (i.total_amount || 0), 0) - sumVat(invoices))}</TableCell>
+            <TableCell className="text-right font-bold text-amber-700 whitespace-nowrap">{formatCurrency(sumVat(invoices))}</TableCell>
             <TableCell className="text-right font-bold text-[#1e3a5f] text-lg">
               {formatCurrency(invoices.reduce((s, i) => s + (i.total_amount || 0), 0))}
             </TableCell>

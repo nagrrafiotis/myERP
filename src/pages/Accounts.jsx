@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { AlertTriangle, ChevronRight, HelpCircle, Landmark, Wallet } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { VatSplit } from "@/components/shared/Vat";
 import { buildAccounts, byAccount, totals } from "@/lib/accountTotals";
 
 const fmt = (n) => new Intl.NumberFormat("el-GR", { style: "currency", currency: "EUR" }).format(n || 0);
@@ -20,10 +21,10 @@ const netColor = (n) => (n < 0 ? "text-rose-700" : "text-[#1e3a5f]");
 function Amounts({ t }) {
   return (
     <dl className="grid grid-cols-3 gap-2">
-      {[["Έσοδα", t.income, "text-emerald-700"], ["Έξοδα", t.expense, "text-rose-700"], ["Διαφορά", t.net, netColor(t.net)]].map(([label, value, color]) => (
+      {[["Έσοδα", t.income, "text-emerald-700", t.incomeVat], ["Έξοδα", t.expense, "text-rose-700", t.expenseVat], ["Διαφορά", t.net, netColor(t.net)]].map(([label, value, color, vat]) => (
         <div key={label} className="min-w-0">
           <dt className="text-xs text-gray-500">{label}</dt>
-          <dd className={`text-sm sm:text-base font-semibold tabular-nums ${color}`}>{fmt(value)}</dd>
+          <dd className={`text-sm sm:text-base font-semibold tabular-nums ${color}`}>{fmt(value)}<VatSplit total={value} vat={vat} /></dd>
         </div>
       ))}
     </dl>
@@ -140,7 +141,7 @@ export default function Accounts() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-[#1e3a5f]">Cash & Bank</h1>
-            <p className="text-gray-500 text-sm mt-1">Έσοδα και έξοδα ανά λογαριασμό</p>
+            <p className="text-gray-500 text-sm mt-1">Έσοδα και έξοδα ανά λογαριασμό. Τα ποσά έχουν μέσα τον ΦΠΑ, που φαίνεται από κάτω όπου είναι γραμμένος.</p>
           </div>
           <div className="flex gap-2">
             <Select value={year} onValueChange={(v) => { setYear(v); if (v === "all") setMonth("all"); }}>
@@ -193,8 +194,9 @@ export default function Accounts() {
                       <p className="text-gray-900 break-words">{r.description}</p>
                       <p className="text-xs text-gray-500 break-words">{day(r.date)}{r.detail && ` · ${r.detail}`}{r.duplicate && <strong className="text-amber-700"> · πιθανό διπλό</strong>}</p>
                     </div>
-                    <span className={`font-semibold tabular-nums whitespace-nowrap ${r.type === "income" ? "text-emerald-700" : "text-rose-700"}`}>
+                    <span className={`font-semibold tabular-nums text-right shrink-0 max-w-[50%] ${r.type === "income" ? "text-emerald-700" : "text-rose-700"}`}>
                       {r.type === "income" ? "+" : "−"}{fmt(r.amount)}
+                      <VatSplit total={r.amount} vat={r.vat_amount} />
                     </span>
                   </li>
                 ))}

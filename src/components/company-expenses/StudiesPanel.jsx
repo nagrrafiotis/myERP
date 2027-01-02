@@ -14,6 +14,7 @@ const SIDES = {
   in: { title: "Προσφορές προς πελάτη", paid: "Εισπράχθηκαν", add: "Είσπραξη", party: "Περιγραφή", tone: "text-emerald-700", head: "bg-emerald-50 border-emerald-100" },
   out: { title: "Πληρωμές προς συνεργάτες", paid: "Πληρώθηκαν", add: "Πληρωμή", party: "Συνεργάτης", tone: "text-rose-700", head: "bg-rose-50 border-rose-100" },
 };
+const Vat = ({ n, className = "text-amber-700" }) => (n ? <span className={`block text-xs font-normal ${className}`}>+ ΦΠΑ {fmt(n)}</span> : null);
 const number = (v) => (v === "" || v == null ? null : Number(v));
 const field = "w-full h-9 border border-gray-200 rounded-md px-3 text-sm bg-white";
 
@@ -42,14 +43,14 @@ function Side({ type, project, side, onOffer, onPayment }) {
             </div>
             <dl className="grid grid-cols-3 gap-2 mt-2 text-sm tabular-nums">
               <div><dt className="text-[11px] text-gray-500">Συμφωνία</dt><dd>{fmt(l.amount)}</dd></div>
-              <div><dt className="text-[11px] text-gray-500">{s.paid}</dt><dd className={`font-semibold ${s.tone}`}>{fmt(l.paid)}</dd></div>
+              <div><dt className="text-[11px] text-gray-500">{s.paid}</dt><dd className={`font-semibold ${s.tone}`}>{fmt(l.paid)}<Vat n={l.vat} /></dd></div>
               <div><dt className="text-[11px] text-gray-500">Υπόλοιπο</dt><dd>{fmt(l.left)}</dd></div>
             </dl>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {l.payments.map((p) => (
                 <button key={p.id} type="button" title={p.notes || "Επεξεργασία"} onClick={() => onPayment(p, l)}
                   className={`min-h-8 px-2 py-1 rounded-md border text-xs text-left tabular-nums hover:bg-gray-50 ${p.to_confirm ? "border-amber-300 bg-amber-50 text-amber-900" : "border-gray-200 text-gray-700"}`}>
-                  {p.amount == null ? "χωρίς ποσό" : fmt(p.amount)} · {day(p.date)}{p.method ? ` · ${METHODS[p.method]}` : ""}{p.to_confirm ? " · προς επιβεβαίωση" : ""}
+                  {p.amount == null ? "χωρίς ποσό" : fmt(p.amount)}{p.vat_amount ? ` + ΦΠΑ ${fmt(p.vat_amount)}` : ""} · {day(p.date)}{p.method ? ` · ${METHODS[p.method]}` : ""}{p.to_confirm ? " · προς επιβεβαίωση" : ""}
                 </button>
               ))}
               <button type="button" onClick={() => onPayment({ offer_id: l.id }, l)} className="min-h-8 px-2 py-1 rounded-md border border-dashed border-gray-300 text-xs text-gray-600 hover:bg-gray-50">+ {s.add}</button>
@@ -58,7 +59,7 @@ function Side({ type, project, side, onOffer, onPayment }) {
         ))}
       </ul>
       <footer className="grid grid-cols-3 gap-2 px-4 py-2.5 bg-gray-50 border-t border-gray-100 text-sm font-semibold tabular-nums">
-        <span>{fmt(side.agreed)}</span><span className={s.tone}>{fmt(side.paid)}</span><span>{fmt(side.left)}</span>
+        <span>{fmt(side.agreed)}</span><span className={s.tone}>{fmt(side.paid)}<Vat n={side.vat} /></span><span>{fmt(side.left)}</span>
       </footer>
     </section>
   );
@@ -157,7 +158,7 @@ export default function StudiesPanel() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">Καθαρά ποσά, χωρίς ΦΠΑ.{studies.length > 1 && <> Μένει στην PRVK από όλα τα έργα: <strong className="text-[#1e3a5f] tabular-nums">{fmt(total)}</strong></>}</p>
+        <p className="text-sm text-gray-600">Τα ποσά είναι καθαρά. Ο ΦΠΑ φαίνεται επιπλέον, όπου υπάρχει.{studies.length > 1 && <> Μένει στην PRVK από όλα τα έργα: <strong className="text-[#1e3a5f] tabular-nums">{fmt(total)}</strong></>}</p>
         <Button className="bg-[#1e3a5f] hover:bg-[#152a45]" onClick={() => openOffer({})}><Plus className="w-4 h-4 mr-2" />Νέα προσφορά</Button>
       </div>
       {studies.length === 0 && <p className="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-500">Δεν υπάρχουν προσφορές ακόμα.</p>}
@@ -178,6 +179,7 @@ export default function StudiesPanel() {
             </div>
             <div className="text-xs text-blue-100 space-y-0.5 tabular-nums">
               <p>{fmt(p.incoming.paid)} εισπράξεις − {fmt(p.outgoing.paid)} πληρωμές</p>
+              {(p.incoming.vat > 0 || p.outgoing.vat > 0) && <p>Επιπλέον ΦΠΑ: {fmt(p.incoming.vat)} στις εισπράξεις, {fmt(p.outgoing.vat)} στις πληρωμές</p>}
               <p>Οφείλονται ακόμη σε συνεργάτες: {fmt(p.outgoing.left)}</p>
               <p>Γράφεται αυτόματα στο Income ως «extras»</p>
             </div>

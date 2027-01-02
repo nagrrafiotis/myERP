@@ -1,5 +1,7 @@
 import React, { useState, useRef } from "react";
 import { openInvoices } from "@/lib/openInvoices";
+import { VatSplit } from "@/components/shared/Vat";
+import { sumVat } from "@/lib/vat";
 import { base44 } from "@/api/base44Client";
 import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -884,7 +886,7 @@ export default function Expenses() {
                               {(filterInvoiceType === "all" || filterInvoiceType === "expense") && (
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm text-gray-500">Invoices Expenses:</span>
-                                  <span className="font-bold text-red-600">{formatCurrency(filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0))}</span>
+                                  <span className="font-bold text-red-600">{formatCurrency(filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0))}<VatSplit total={filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0)} vat={sumVat(filteredInvoices.filter(i => i.type === "expense"))} /></span>
                                 </div>
                               )}
 <div className="flex items-center gap-2 border-l border-gray-200 pl-6">

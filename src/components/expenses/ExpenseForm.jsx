@@ -24,6 +24,7 @@ import { CalendarIcon, Users, Wrench, Package, Truck, Receipt, Plus, X } from "l
 import { base44 } from "@/api/base44Client";
 import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { VatInput } from "@/components/shared/Vat";
 import { applyRules } from "@/lib/categoryRules";
 
 const categoryIcons = {
@@ -44,6 +45,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
       description: "",
       date: new Date().toISOString(),
       amount: "",
+        vat_amount: "",
       payment_source: "",
     }
   );
@@ -60,6 +62,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
         description: "",
         date: new Date().toISOString(),
         amount: "",
+        vat_amount: "",
         payment_source: "",
       });
     }
@@ -147,6 +150,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
     await onSubmit({
       ...formData,
       amount: Number(formData.amount),
+      vat_amount: Number(formData.vat_amount) || 0,
     });
     setLoading(false);
   };
@@ -374,6 +378,10 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
                 className="mt-1.5"
                 required
               />
+            </div>
+            <div>
+              <Label>ΦΠΑ μέσα στο ποσό (€)</Label>
+              <VatInput className="mt-1.5" value={formData.vat_amount} total={formData.amount} onChange={(v) => setFormData({ ...formData, vat_amount: v })} />
             </div>
           </div>
 

@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
+import { VatSplit } from "@/components/shared/Vat";
+import { vatOf, sumVat } from "@/lib/vat";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -289,7 +291,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                         <InlineNumber value={expense.amount} onSave={(v) => handleUpdate(expense.id, 'amount', v)} />
                       </div>
                     ) : (
-                      <span className="hover:text-[#c9a962] hover:underline decoration-dotted">{formatCurrency(expense.amount)}</span>
+                      <span className="hover:text-[#c9a962] hover:underline decoration-dotted">{formatCurrency(expense.amount)}<VatSplit total={expense.amount} vat={vatOf(expense)} /></span>
                     )}
                   </TableCell>
 
@@ -311,7 +313,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
             })}
             <TableRow className="bg-gray-50 border-t-2 border-gray-200">
               <TableCell colSpan={showProject ? 9 : 8} className="text-right font-bold text-gray-900">Total</TableCell>
-              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg sticky right-10 z-10 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}</TableCell>
+              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg sticky right-10 z-10 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}<VatSplit total={expenses.reduce((sum, e) => sum + (e.amount || 0), 0)} vat={sumVat(expenses)} /></TableCell>
               <TableCell className="sticky right-0 z-10 bg-gray-50" />
             </TableRow>
           </TableBody>

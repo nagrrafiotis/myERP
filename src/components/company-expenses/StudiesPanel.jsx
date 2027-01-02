@@ -22,13 +22,27 @@ function Field({ label, children }) {
   return <label className="block text-xs font-medium text-gray-500">{label}<div className="mt-1 text-gray-900">{children}</div></label>;
 }
 
+function Payments({ line, onPayment }) {
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-2">
+      {line.payments.map((p) => (
+        <button key={p.id} type="button" title={p.notes || "Επεξεργασία"} onClick={() => onPayment(p, line)}
+          className={`min-h-8 px-2 py-1 rounded-md border text-xs text-left tabular-nums hover:bg-gray-50 ${p.to_confirm ? "border-amber-300 bg-amber-50 text-amber-900" : "border-gray-200 text-gray-700"}`}>
+          {p.amount == null ? "χωρίς ποσό" : fmt(p.amount)}{p.vat_amount ? ` + ΦΠΑ ${fmt(p.vat_amount)}` : ""} · {day(p.date)}{p.method ? ` · ${METHODS[p.method]}` : ""}{p.to_confirm ? " · προς επιβεβαίωση" : ""}
+        </button>
+      ))}
+      <button type="button" onClick={() => onPayment({ offer_id: line.id }, line)} className="min-h-8 px-2 py-1 rounded-md border border-dashed border-gray-300 text-xs text-gray-600 hover:bg-gray-50">+ {SIDES[line.direction].add}</button>
+    </div>
+  );
+}
+
 function Side({ type, project, side, onOffer, onPayment }) {
   const s = SIDES[type];
   return (
     <section className="min-w-0 rounded-lg border border-gray-100 overflow-hidden flex flex-col">
       <header className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 ${s.head}`}>
         <h4 className={`text-sm font-semibold ${s.tone}`}>{s.title}</h4>
-        <Button variant="ghost" size="sm" onClick={() => onOffer({ project_id: project.id, direction: type })}><Plus className="w-4 h-4 mr-1" />Προσφορά</Button>
+        <Button variant="ghost" size="sm" onClick={() => onOffer({ project_id: project.id, assignment: project.assignment, direction: type })}><Plus className="w-4 h-4 mr-1" />Προσφορά</Button>
       </header>
       <ul className="divide-y divide-gray-100 flex-1">
         {side.lines.length === 0 && <li className="px-4 py-6 text-sm text-center text-gray-500">Καμία προσφορά ακόμα</li>}
@@ -46,15 +60,7 @@ function Side({ type, project, side, onOffer, onPayment }) {
               <div><dt className="text-[11px] text-gray-500">{s.paid}</dt><dd className={`font-semibold ${s.tone}`}>{fmt(l.paid)}<Vat n={l.vat} /></dd></div>
               <div><dt className="text-[11px] text-gray-500">Υπόλοιπο</dt><dd>{fmt(l.left)}</dd></div>
             </dl>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {l.payments.map((p) => (
-                <button key={p.id} type="button" title={p.notes || "Επεξεργασία"} onClick={() => onPayment(p, l)}
-                  className={`min-h-8 px-2 py-1 rounded-md border text-xs text-left tabular-nums hover:bg-gray-50 ${p.to_confirm ? "border-amber-300 bg-amber-50 text-amber-900" : "border-gray-200 text-gray-700"}`}>
-                  {p.amount == null ? "χωρίς ποσό" : fmt(p.amount)}{p.vat_amount ? ` + ΦΠΑ ${fmt(p.vat_amount)}` : ""} · {day(p.date)}{p.method ? ` · ${METHODS[p.method]}` : ""}{p.to_confirm ? " · προς επιβεβαίωση" : ""}
-                </button>
-              ))}
-              <button type="button" onClick={() => onPayment({ offer_id: l.id }, l)} className="min-h-8 px-2 py-1 rounded-md border border-dashed border-gray-300 text-xs text-gray-600 hover:bg-gray-50">+ {s.add}</button>
-            </div>
+            {type === "out" && <Payments line={l} onPayment={onPayment} />}
           </li>
         ))}
       </ul>
@@ -65,7 +71,7 @@ function Side({ type, project, side, onOffer, onPayment }) {
   );
 }
 
-function Editor({ editing, projects, onClose, onSaved }) {
+function Editor({ editing, projects, onClose, onSaved, onPayment }) {
   const { kind, line } = editing;
   const isOffer = kind === "offer";
   const [form, setForm] = useState({ direction: "in", phase: "Μελέτη", ...editing.record });
@@ -89,7 +95,7 @@ function Editor({ editing, projects, onClose, onSaved }) {
   const save = (e) => {
     e.preventDefault();
     const data = isOffer
-      ? { project_id: form.project_id, direction: form.direction, phase: form.phase, party: form.party.trim(), amount: number(form.amount), notes: form.notes || "" }
+      ? { project_id: form.project_id, direction: form.direction, phase: form.phase, assignment: (form.assignment || "").trim(), party: form.party.trim(), amount: number(form.amount), notes: form.notes || "" }
       : { offer_id: form.offer_id, date: form.date || null, amount: number(form.amount), vat_amount: number(form.vat_amount), method: form.method || null, to_confirm: !!form.to_confirm, notes: form.notes || "" };
     run(() => (form.id ? entity.update(form.id, data) : entity.create(data)));
   };
@@ -106,6 +112,7 @@ function Editor({ editing, projects, onClose, onSaved }) {
           {isOffer ? (
             <>
               <Field label="Έργο *"><select required className={field} value={form.project_id || ""} onChange={set("project_id")}><option value="">Επιλέξτε έργο...</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+              <Field label="Ανάθεση (αν το έργο έχει πάνω από μία, π.χ. NEW)"><Input value={form.assignment || ""} onChange={set("assignment")} /></Field>
               <Field label="Είδος *"><select className={field} value={form.direction} onChange={set("direction")}><option value="in">Από πελάτη προς PRVK</option><option value="out">Από PRVK προς συνεργάτη</option></select></Field>
               <Field label={`${SIDES[form.direction].party} *`}><Input required pattern=".*\S.*" value={form.party || ""} onChange={set("party")} /></Field>
               <div className="grid grid-cols-2 gap-3">
@@ -125,6 +132,12 @@ function Editor({ editing, projects, onClose, onSaved }) {
             </>
           )}
           <Field label="Σημειώσεις"><Input value={form.notes || ""} onChange={set("notes")} /></Field>
+          {isOffer && form.id && line.direction === "in" && (
+            <div>
+              <p className="text-xs font-medium text-gray-500">Εισπράξεις</p>
+              <Payments line={line} onPayment={onPayment} />
+            </div>
+          )}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div className="flex gap-2 pt-2">
             <Button type="submit" disabled={busy} className="flex-1 bg-[#1e3a5f] hover:bg-[#152a45]">Αποθήκευση</Button>
@@ -158,12 +171,12 @@ export default function StudiesPanel() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-600">Τα ποσά είναι καθαρά. Ο ΦΠΑ φαίνεται επιπλέον, όπου υπάρχει.{studies.length > 1 && <> Μένει στην PRVK από όλα τα έργα: <strong className="text-[#1e3a5f] tabular-nums">{fmt(total)}</strong></>}</p>
+        <p className="text-sm text-gray-600">Τα ποσά είναι καθαρά. Ο ΦΠΑ φαίνεται επιπλέον, όπου υπάρχει.{studies.length > 1 && <> Μένει στην PRVK από όλες τις αναθέσεις: <strong className="text-[#1e3a5f] tabular-nums">{fmt(total)}</strong></>}</p>
         <Button className="bg-[#1e3a5f] hover:bg-[#152a45]" onClick={() => openOffer({})}><Plus className="w-4 h-4 mr-2" />Νέα προσφορά</Button>
       </div>
       {studies.length === 0 && <p className="bg-white rounded-xl border border-gray-100 py-16 text-center text-gray-500">Δεν υπάρχουν προσφορές ακόμα.</p>}
       {studies.map((p) => (
-        <article key={p.id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <article key={p.key} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-[#1e3a5f]">{p.name}</h3>
             {p.toConfirm > 0 && <span className="text-xs rounded-md bg-amber-50 text-amber-900 border border-amber-300 px-2 py-1">{p.toConfirm} προς επιβεβαίωση</span>}
@@ -181,12 +194,12 @@ export default function StudiesPanel() {
               <p>{fmt(p.incoming.paid)} εισπράξεις − {fmt(p.outgoing.paid)} πληρωμές</p>
               {(p.incoming.vat > 0 || p.outgoing.vat > 0) && <p>Επιπλέον ΦΠΑ: {fmt(p.incoming.vat)} στις εισπράξεις, {fmt(p.outgoing.vat)} στις πληρωμές</p>}
               <p>Οφείλονται ακόμη σε συνεργάτες: {fmt(p.outgoing.left)}</p>
-              <p>Γράφεται αυτόματα στο Income ως «extras»</p>
+              <p>{p.shared ? "Στο Income γράφεται ως «extras», μαζί με τις άλλες αναθέσεις του έργου" : "Γράφεται αυτόματα στο Income ως «extras»"}</p>
             </div>
           </div>
         </article>
       ))}
-      {editing && <Editor editing={editing} projects={projects} onClose={() => setEditing(null)} onSaved={saved} />}
+      {editing && <Editor key={`${editing.kind}-${editing.record.id || "new"}`} editing={editing} projects={projects} onClose={() => setEditing(null)} onSaved={saved} onPayment={openPayment} />}
     </div>
   );
 }

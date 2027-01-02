@@ -16,10 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
 
 export default function TaskForm({ task, projectId, open, onClose, onSubmit, users = [] }) {
   const [formData, setFormData] = useState(
@@ -171,21 +167,7 @@ export default function TaskForm({ task, projectId, open, onClose, onSubmit, use
 
             <div className="col-span-2">
               <Label>Due Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full mt-1.5 justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.due_date ? format(new Date(formData.due_date), "PPP") : "Select date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.due_date ? new Date(formData.due_date) : undefined}
-                    onSelect={(date) => setFormData({ ...formData, due_date: date?.toISOString() })}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" className="mt-1.5" value={formData.due_date || ""} onChange={(e) => setFormData({ ...formData, due_date: e.target.value })} />
             </div>
           </div>
 

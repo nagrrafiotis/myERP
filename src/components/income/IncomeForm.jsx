@@ -14,10 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Plus, Receipt } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Receipt } from "lucide-react";
 import { VatInput } from "@/components/shared/Vat";
 
 export default function IncomeForm({ income, projects, open, onClose, onSubmit }) {
@@ -187,26 +184,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
 
             <div>
               <Label>Date *</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left mt-1.5"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.date ? format(new Date(formData.date), "dd/MM/yy") : "Pick a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.date ? new Date(formData.date) : undefined}
-                    onSelect={(date) =>
-                      setFormData({ ...formData, date: date?.toISOString().split("T")[0] })
-                    }
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" required className="mt-1.5" value={formData.date || ""} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
             </div>
 
             <div>

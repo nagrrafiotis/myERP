@@ -17,10 +17,8 @@ import {
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { MoreHorizontal, Users, Wrench, Package, Truck, Receipt, Layers, CalendarIcon } from "lucide-react";
+import { MoreHorizontal, Users, Wrench, Package, Truck, Receipt, Layers } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useColumnWidths } from "@/hooks/useColumnWidths";
 import ResizableHeader from "@/components/shared/ResizableHeader";
@@ -161,18 +159,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
 
                   <TableCell className="font-medium text-gray-600 cursor-pointer" onClick={(e) => startEdit(expense.id, 'date', e)}>
                     {isEditing(expense.id, 'date') ? (
-                      <Popover open onOpenChange={(open) => !open && setEditingCell(null)}>
-                        <PopoverTrigger asChild>
-                          <Button variant="outline" size="sm" className="h-7 text-xs px-2">
-                            <CalendarIcon className="w-3 h-3 mr-1" />
-                            {expense.date ? format(new Date(expense.date), "dd/MM/yy") : "Pick"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar mode="single" selected={expense.date ? new Date(expense.date) : undefined}
-                            onSelect={(d) => handleUpdate(expense.id, 'date', d?.toISOString())} />
-                        </PopoverContent>
-                      </Popover>
+                      <Input type="date" autoFocus className="h-7 text-xs md:text-xs" value={expense.date || ""} onChange={(e) => e.target.value && handleUpdate(expense.id, 'date', e.target.value)} onBlur={() => setEditingCell(null)} />
                     ) : (
                       <span className="hover:text-[#1e3a5f] hover:underline decoration-dotted">
                         {expense.date ? format(new Date(expense.date), "dd/MM/yy") : "—"}

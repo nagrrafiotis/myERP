@@ -56,7 +56,7 @@ export default function DateCell({ value, onUpdate }) {
       }`}
       onClick={() => setIsEditing(true)}
     >
-      {format(new Date(value), 'MMM d')}
+      {format(new Date(value), 'd MMM')}
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import * as React from "react"
 
+import { DateInput } from "@/components/ui/date-input"
 import { cn } from "@/lib/utils"
 
 const Input = React.forwardRef(({ className, type, ...props }, ref) => {
+  if (type === "date") return <DateInput ref={ref} className={className} {...props} />
   return (
     (<input
       type={type}

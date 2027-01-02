@@ -157,7 +157,7 @@ const KanbanCard = ({ item, index, board, groupingType, onEdit }) => {
               {dueDateValue && (
                 <div className="flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded-full">
                   <CalendarDays className="w-3.5 h-3.5 text-blue-500" />
-                  <span className="text-blue-700 font-medium">{format(new Date(dueDateValue), 'MMM d')}</span>
+                  <span className="text-blue-700 font-medium">{format(new Date(dueDateValue), 'd MMM')}</span>
                 </div>
               )}
             </div>

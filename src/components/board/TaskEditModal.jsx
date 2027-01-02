@@ -1,3 +1,4 @@
+import { toIsoDay } from "@/lib/dates";
 import React, { useState, useEffect } from 'react';
 import {
   Dialog,
@@ -9,10 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, X } from "lucide-react";
-import { format } from "date-fns";
+import { X } from "lucide-react";
 
 export default function TaskEditModal({ isOpen, onClose, task, board, onUpdate, onDelete }) {
   const [formData, setFormData] = useState({});
@@ -120,22 +118,7 @@ export default function TaskEditModal({ isOpen, onClose, task, board, onUpdate, 
 
       case 'date':
         return (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="w-full justify-start text-left font-normal">
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {value ? format(new Date(value), 'PPP') : 'Pick a date'}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0">
-              <Calendar
-                mode="single"
-                selected={value ? new Date(value) : undefined}
-                onSelect={(date) => setFormData({...formData, [column.id]: date})}
-                initialFocus
-              />
-            </PopoverContent>
-          </Popover>
+          <Input type="date" value={value ? (value instanceof Date ? toIsoDay(value) : value) : ""} onChange={(e) => setFormData({...formData, [column.id]: e.target.value})} />
         );
 
       case 'number':

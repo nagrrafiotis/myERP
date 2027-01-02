@@ -100,9 +100,10 @@ function EditableCell({ value, onSave, type = "text", options, className = "", d
           onChange={v => { setEditing(false); if (v !== value) onSave(v); }} />
       );
     }
+    const Field = type === "date" ? Input : "input";
     return (
       <div className="relative">
-        <input
+        <Field
           ref={inputRef}
           type={type}
           value={val}

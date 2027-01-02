@@ -1,3 +1,4 @@
+import { toIsoDay } from "@/lib/dates";
 import React from "react";
 import { base44 } from "@/api/base44Client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ export default function SendToExpenseDialog({ emp, projectId, onClose }) {
     subcategory: emp.work_phase || "",
     payee: emp.payee || emp.full_name || "",
     description: `Μισθοδοσία ${emp.full_name || ""}${emp.work_month ? ` - ${emp.work_month}` : ""}`.trim(),
-    date: new Date().toISOString(),
+    date: toIsoDay(new Date()),
     amount: emp.salary_amount || "",
     payment_source: "",
   };

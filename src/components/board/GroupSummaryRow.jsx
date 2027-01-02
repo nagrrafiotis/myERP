@@ -85,8 +85,8 @@ export default function GroupSummaryRow({ items, columns, groupId, dragHandleWid
             <div className="flex items-center gap-1 text-xs text-gray-600">
               <Calendar className="w-3 h-3" />
               {dates.length === 1 
-                ? format(earliestDate, 'MMM d')
-                : `${format(earliestDate, 'MMM d')} - ${format(latestDate, 'MMM d')}`
+                ? format(earliestDate, 'd MMM')
+                : `${format(earliestDate, 'd MMM')} - ${format(latestDate, 'd MMM')}`
               }
             </div>
           )

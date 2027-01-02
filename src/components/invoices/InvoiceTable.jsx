@@ -303,6 +303,7 @@ export default function InvoiceTable({
                        value={invoice.date || ""}
                        onChange={e => {
                          const newVal = e.target.value;
+                         if (!newVal) return;
                          updateInvoiceMutation.mutate({ id: invoice.id, data: { ...invoice, date: newVal } });
                          setEditingCell(null);
                        }}

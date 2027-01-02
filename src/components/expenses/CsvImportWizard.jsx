@@ -1,5 +1,6 @@
+import { readSpreadsheet, sheetRows } from "@/lib/readSpreadsheet";
+import { europeanToIso, sheetDateToIso } from "@/lib/dates";
 import React, { useState, useRef, useCallback } from "react";
-import * as XLSX from "xlsx";
 import { base44 } from "@/api/base44Client";
 import PaymentSourceSelect, { usePaymentSources } from "@/components/shared/PaymentSourceSelect";
 import { matchPaymentSource } from "@/lib/paymentSources";
@@ -40,8 +41,10 @@ const fmt = (v) => new Intl.NumberFormat("el-GR", { style: "currency", currency:
 
 function parseDate(raw) {
   if (!raw) return "";
-  if (raw instanceof Date) return raw.toISOString().split("T")[0];
+  if (raw instanceof Date) return sheetDateToIso(raw);
   const s = String(raw).trim();
+  const european = europeanToIso(s);
+  if (european) return european;
   const parts = s.split(/[/\-\.]/);
   if (parts.length === 3) {
     const [a, b, c] = parts.map(p => p.trim());
@@ -90,9 +93,9 @@ function StepUpload({ onParsed, useAI, onToggleAI, aiProgress }) {
     const reader = new FileReader();
     reader.onload = async (e) => {
       const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, { type: "array", cellDates: true });
+      const wb = readSpreadsheet(data);
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+      const rows = sheetRows(sheet);
       const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
       await onParsed({ rows, headers, fileName: file.name });
       setLoading(false);
@@ -277,12 +280,12 @@ function StepReview({ mapped, projects, onBack, onImport, importing, importedCou
               <Checkbox checked={!row.skip && !row.imported} onCheckedChange={() => toggle(i)} disabled={row.imported} className="shrink-0" />
               <div className="flex-1 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
                 {/* Date */}
-                <input
+                <Input
                   type="date"
                   value={row.date || today}
                   onChange={e => updateField(i, "date", e.target.value)}
                   disabled={row.skip || row.imported}
-                  className="border border-gray-200 rounded px-2 py-1 text-xs bg-white disabled:opacity-40 col-span-1"
+                  className="h-auto border-gray-200 rounded pl-2 py-0.5 text-xs md:text-xs bg-white shadow-none col-span-1"
                 />
                 {/* Project */}
                 <Select value={row.project_id || ""} onValueChange={v => updateField(i, "project_id", v)} disabled={row.skip || row.imported}>

@@ -89,7 +89,7 @@ export default function TaskCard({ task, onEdit, onDelete, onStatusChange, dragH
               {task.due_date && (
                 <div className="flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
-                  <span>{format(new Date(task.due_date), "MMM d")}</span>
+                  <span>{format(new Date(task.due_date), "d MMM")}</span>
                 </div>
               )}
               {task.estimated_hours && (

@@ -221,7 +221,7 @@ export default function AnalyticsPanel({ board, items, onClose }) {
                     <div key={item.id} className="flex flex-col gap-1 p-2 bg-gray-50 rounded">
                       <div className="font-medium text-sm truncate">{item.title}</div>
                       <div className="text-xs text-gray-500">
-                        Updated {format(new Date(item.updated_date), 'MMM d, HH:mm')}
+                        Updated {format(new Date(item.updated_date), 'd MMM, HH:mm')}
                       </div>
                     </div>
                   ))}

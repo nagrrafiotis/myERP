@@ -1,3 +1,4 @@
+import { isoToEuropean } from "@/lib/dates";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -162,7 +163,7 @@ export default function FailedImportsPanel({ failedItems, onUpdateItems, project
                       {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(item.amount)}
                     </span>
                   )}
-                  {item.date && <span className="text-xs text-gray-400">{item.date}</span>}
+                  {item.date && <span className="text-xs text-gray-400">{isoToEuropean(item.date) || item.date}</span>}
                   {item.done && <Badge className="bg-emerald-100 text-emerald-700 border-0 text-xs">Εισήχθη ✓</Badge>}
                   {item.error && <span className="text-xs text-red-600 flex items-center gap-1"><AlertCircle className="w-3 h-3" />{item.error}</span>}
                 </div>

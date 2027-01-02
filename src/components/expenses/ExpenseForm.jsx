@@ -1,3 +1,4 @@
+import { toIsoDay } from "@/lib/dates";
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,10 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
-import { CalendarIcon, Users, Wrench, Package, Truck, Receipt, Plus, X } from "lucide-react";
+import { Users, Wrench, Package, Truck, Receipt, Plus, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +41,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
       subcategory: "",
       payee: "",
       description: "",
-      date: new Date().toISOString(),
+      date: toIsoDay(new Date()),
       amount: "",
         vat_amount: "",
       payment_source: "",
@@ -60,7 +58,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
         subcategory: "",
         payee: "",
         description: "",
-        date: new Date().toISOString(),
+        date: toIsoDay(new Date()),
         amount: "",
         vat_amount: "",
         payment_source: "",
@@ -350,21 +348,7 @@ export default function ExpenseForm({ expense, projectId, projects = [], open, o
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Date *</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full mt-1.5 justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.date ? format(new Date(formData.date), "dd/MM/yy") : "Select date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.date ? new Date(formData.date) : undefined}
-                    onSelect={(date) => setFormData({ ...formData, date: date?.toISOString() })}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" required className="mt-1.5" value={formData.date || ""} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
             </div>
 
             <div>

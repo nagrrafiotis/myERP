@@ -1,3 +1,4 @@
+import { sheetDateToIso } from "@/lib/dates";
 import { base44 } from "@/api/base44Client";
 
 const CHUNK_SIZE = 40;
@@ -37,7 +38,7 @@ export async function extractExpensesWithAI(rows, projectNames, onProgress) {
     const chunk = clean.slice(i, i + CHUNK_SIZE).map((r) => {
       const o = {};
       Object.entries(r).forEach(([k, v]) => {
-        o[k] = v instanceof Date ? v.toISOString().split("T")[0] : v;
+        o[k] = v instanceof Date ? sheetDateToIso(v) : v;
       });
       return o;
     });

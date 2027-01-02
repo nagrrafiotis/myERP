@@ -1,3 +1,4 @@
+import { isoToEuropean } from "@/lib/dates";
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
@@ -87,7 +88,7 @@ function EditRow({ item, index, projects, paymentSources, subcategories, onUpdat
                 {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(item.amount)}
               </span>
             )}
-            {item.date && <span className="text-xs text-gray-400">{item.date}</span>}
+            {item.date && <span className="text-xs text-gray-400">{isoToEuropean(item.date) || item.date}</span>}
             <Badge className="text-xs border-0" style={{ background: item.done ? "#d1fae5" : "#fee2e2", color: item.done ? "#065f46" : "#991b1b" }}>
               {item.done ? "Αποθηκεύτηκε ✓" : "Αποτυχία"}
             </Badge>

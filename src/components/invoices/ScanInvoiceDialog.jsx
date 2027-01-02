@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScanLine, Upload, Loader2, ImageIcon } from "lucide-react";
 import { applyRules } from "@/lib/categoryRules";
@@ -19,10 +20,6 @@ export default function ScanInvoiceDialog({ open, onClose, projects, onCreated }
   const fileRef = useRef();
   const queryClient = useQueryClient();
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-  });
 
   const { data: subcategories = [] } = useQuery({
     queryKey: ["subcategories"],
@@ -283,26 +280,11 @@ Be precise with numbers. Use null for fields not found.`,
                 </div>
                 <div>
                   <Label className="text-xs">Payment Source</Label>
-                  <Select value={result.payment_source || ""} onValueChange={(v) => setResult(r => ({ ...r, payment_source: v }))}>
-                    <SelectTrigger className="h-9"><SelectValue placeholder="Select" /></SelectTrigger>
-                    <SelectContent>
-                      {paymentSources.map(ps => <SelectItem key={ps.id} value={ps.name}>{ps.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <PaymentSourceSelect value={result.payment_source} onChange={(v) => setResult(r => ({ ...r, payment_source: v }))} />
                 </div>
                 <div>
                   <Label className="text-xs">Payment Method</Label>
-                  <Select value={result.payment_method || ""} onValueChange={(v) => setResult(r => ({ ...r, payment_method: v }))}>
-                    <SelectTrigger className="h-9"><SelectValue placeholder="Select method" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="cash">Cash</SelectItem>
-                      <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                      <SelectItem value="check">Check</SelectItem>
-                      <SelectItem value="credit_card">Credit Card</SelectItem>
-                      <SelectItem value="debit_card">Debit Card</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <PaymentSourceSelect value={result.payment_method} onChange={(v) => setResult(r => ({ ...r, payment_method: v }))} />
                 </div>
                 <div className="col-span-2">
                   <Label className="text-xs">Description</Label>

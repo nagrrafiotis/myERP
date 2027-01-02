@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import PaymentSourceSelect, { usePaymentSources } from "@/components/shared/PaymentSourceSelect";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { ArrowRight, Loader2, Receipt, TrendingUp } from "lucide-react";
 
 const formatCurrency = (v) =>
@@ -13,13 +14,11 @@ const formatCurrency = (v) =>
 export default function TransferInvoiceDialog({ invoice, projects, onClose, onTransferred }) {
   const [type, setType] = useState(invoice.type || "expense");
   const [projectId, setProjectId] = useState(invoice.project_id || "");
-  const [paymentSource, setPaymentSource] = useState(invoice.payment_source || "");
+  const [chosenSource, setPaymentSource] = useState(invoice.payment_source || "");
   const [loading, setLoading] = useState(false);
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-  });
+  // The new record takes only a name from the list.
+  const paymentSource = matchPaymentSource(chosenSource, usePaymentSources());
 
   const handleTransfer = async () => {
     setLoading(true);
@@ -33,6 +32,7 @@ export default function TransferInvoiceDialog({ invoice, projects, onClose, onTr
         description: invoice.description || invoice.invoice_number || "",
         date: invoice.date || new Date().toISOString().split("T")[0],
         amount: invoice.total_amount,
+        vat_amount: invoice.tax_amount || 0,
         payment_source: paymentSource || undefined,
       });
     } else {
@@ -42,6 +42,7 @@ export default function TransferInvoiceDialog({ invoice, projects, onClose, onTr
         description: invoice.description || invoice.invoice_number || "",
         date: invoice.date || new Date().toISOString().split("T")[0],
         amount: invoice.total_amount,
+        vat_amount: invoice.tax_amount || 0,
         payment_source: paymentSource || undefined,
         category: invoice.category || "other",
       });
@@ -103,13 +104,7 @@ export default function TransferInvoiceDialog({ invoice, projects, onClose, onTr
 
           <div>
             <Label className="text-xs">Payment Source</Label>
-            <Select value={paymentSource} onValueChange={setPaymentSource}>
-              <SelectTrigger className="h-9 mt-1"><SelectValue placeholder="Select payment source (optional)" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={null}>None</SelectItem>
-                {paymentSources.map(ps => <SelectItem key={ps.id} value={ps.name}>{ps.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <PaymentSourceSelect value={paymentSource} onChange={setPaymentSource} />
           </div>
 
           <div className="flex gap-2 pt-2">

@@ -1,3 +1,4 @@
+import { isoToEuropean } from "@/lib/dates";
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -230,8 +231,8 @@ export default function APDScanDialog({ open, onClose, onCreated }) {
                           <div><span className="text-gray-400 text-xs block">ΑΦΜ</span><span>{emp.afm || "—"}</span></div>
                           <div><span className="text-gray-400 text-xs block">Κωδ. Ειδικότητας</span><span>{emp.specialty_code || "—"}</span></div>
                           <div><span className="text-gray-400 text-xs block">Σύστημα Εργασίας</span><span>{emp.work_system || "—"}</span></div>
-                          <div><span className="text-gray-400 text-xs block">Από</span><span>{emp.from_date || "—"}</span></div>
-                          <div><span className="text-gray-400 text-xs block">Έως</span><span>{emp.to_date || "—"}</span></div>
+                          <div><span className="text-gray-400 text-xs block">Από</span><span>{isoToEuropean(emp.from_date) || emp.from_date || "—"}</span></div>
+                          <div><span className="text-gray-400 text-xs block">Έως</span><span>{isoToEuropean(emp.to_date) || emp.to_date || "—"}</span></div>
                           <div><span className="text-gray-400 text-xs block">Ημέρες Ασφάλισης</span><span>{emp.insurance_days}</span></div>
                           <div><span className="text-gray-400 text-xs block">Εισφ. Εργ/νου (101)</span><span className="text-amber-700">{fmt(emp.employee_contributions_101)}</span></div>
                           <div><span className="text-gray-400 text-xs block">Εισφ. e-ΕΦΚΑ (2694)</span><span className="text-amber-700">{fmt(emp.employee_contributions_2694)}</span></div>

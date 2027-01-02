@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,10 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Plus, Receipt } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Receipt } from "lucide-react";
+import { VatInput } from "@/components/shared/Vat";
 
 export default function IncomeForm({ income, projects, open, onClose, onSubmit }) {
   const [formData, setFormData] = useState(
@@ -26,6 +25,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
       description: "",
       date: new Date().toISOString().split("T")[0],
       amount: "",
+        vat_amount: "",
       payment_source: "",
       category: "sales",
     }
@@ -47,17 +47,13 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
         description: "",
         date: new Date().toISOString().split("T")[0],
         amount: "",
+        vat_amount: "",
         payment_source: "",
         category: "sales",
       });
     }
   }, [income, open]);
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["paymentSources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-    enabled: open,
-  });
 
   const { data: dropdownLists = [] } = useQuery({
     queryKey: ["dropdown-lists"],
@@ -91,6 +87,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
     await onSubmit({
       ...formData,
       amount: parseFloat(formData.amount),
+      vat_amount: parseFloat(formData.vat_amount) || 0,
     });
     setIsSaving(false);
   };
@@ -187,26 +184,7 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
 
             <div>
               <Label>Date *</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start text-left mt-1.5"
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.date ? format(new Date(formData.date), "dd/MM/yy") : "Pick a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.date ? new Date(formData.date) : undefined}
-                    onSelect={(date) =>
-                      setFormData({ ...formData, date: date?.toISOString().split("T")[0] })
-                    }
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" required className="mt-1.5" value={formData.date || ""} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
             </div>
 
             <div>
@@ -221,24 +199,14 @@ export default function IncomeForm({ income, projects, open, onClose, onSubmit }
                 required
               />
             </div>
+            <div>
+              <Label>ΦΠΑ μέσα στο ποσό (€)</Label>
+              <VatInput className="mt-1.5" value={formData.vat_amount} total={formData.amount} onChange={(v) => setFormData({ ...formData, vat_amount: v })} />
+            </div>
 
             <div className="col-span-2">
               <Label>Payment Source</Label>
-              <Select
-                value={formData.payment_source}
-                onValueChange={(value) => setFormData({ ...formData, payment_source: value })}
-              >
-                <SelectTrigger className="mt-1.5">
-                  <SelectValue placeholder="Select payment source" />
-                </SelectTrigger>
-                <SelectContent>
-                  {paymentSources.map((ps) => (
-                    <SelectItem key={ps.id} value={ps.name}>
-                      {ps.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PaymentSourceSelect className="mt-1.5" value={formData.payment_source} onChange={(value) => setFormData({ ...formData, payment_source: value })} />
             </div>
           </div>
 

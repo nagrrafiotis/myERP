@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -92,9 +93,17 @@ function EditableCell({ value, onSave, type = "text", options, className = "", d
         </Select>
       );
     }
+    if (type === "payment_source") {
+      return (
+        <PaymentSourceSelect autoFocus value={value} className="h-7 px-1 text-xs" emptyLabel="—"
+          onBlur={() => setEditing(false)}
+          onChange={v => { setEditing(false); if (v !== value) onSave(v); }} />
+      );
+    }
+    const Field = type === "date" ? Input : "input";
     return (
       <div className="relative">
-        <input
+        <Field
           ref={inputRef}
           type={type}
           value={val}
@@ -713,9 +722,7 @@ export default function BankTransactionsTable({ paymentSources = [] }) {
             </div>
             <div>
               <label className="text-xs font-medium text-gray-500 mb-1 block">Τράπεζα / Λογαριασμός</label>
-              <Input value={bulkEditForm.payment_source} onChange={e => setBulkEditForm(f => ({ ...f, payment_source: e.target.value }))}
-                placeholder="π.χ. Πειραιώς..." list="bulk-sources-list" />
-              <datalist id="bulk-sources-list">{paymentSources.map(ps => <option key={ps.id} value={ps.name} />)}</datalist>
+              <PaymentSourceSelect value={bulkEditForm.payment_source} emptyLabel="Χωρίς αλλαγή" onChange={v => setBulkEditForm(f => ({ ...f, payment_source: v }))} />
             </div>
             <div className="flex gap-2 pt-1">
               <Button className="flex-1 bg-[#1e3a5f] hover:bg-[#152a45]" onClick={handleBulkEdit}>Εφαρμογή</Button>
@@ -795,8 +802,7 @@ export default function BankTransactionsTable({ paymentSources = [] }) {
                           value={t.payment_source || ""}
                           onSave={v => handleCellSave(t, "payment_source", v)}
                           className="text-gray-500 text-xs"
-                          datalistId={`ps-${t.id}`}
-                          datalistOptions={[...allSources, ...paymentSources.map(p => p.name)]}
+                          type="payment_source"
                         />
                       </td>
                       {/* Debit */}
@@ -945,9 +951,7 @@ export default function BankTransactionsTable({ paymentSources = [] }) {
               </div>
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">Τράπεζα / Λογαριασμός</label>
-                <Input value={form.payment_source} onChange={e => setForm(f => ({ ...f, payment_source: e.target.value }))}
-                  placeholder="π.χ. Alpha Bank..." list="bank-sources-list" />
-                <datalist id="bank-sources-list">{paymentSources.map(ps => <option key={ps.id} value={ps.name} />)}</datalist>
+                <PaymentSourceSelect value={form.payment_source} onChange={v => setForm(f => ({ ...f, payment_source: v }))} />
               </div>
             </div>
             <div>
@@ -1072,7 +1076,6 @@ export default function BankTransactionsTable({ paymentSources = [] }) {
         preview={importPreview}
         onClose={() => setImportPreview(null)}
         paymentSources={paymentSources}
-        existingSources={allSources}
         onConfirm={handleConfirmImport}
         importing={importing}
       />

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect, { usePaymentSources } from "@/components/shared/PaymentSourceSelect";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,7 +29,7 @@ export default function CreateRecordFromTxDialog({ tx, onCreated, onClose }) {
   const [description, setDescription] = useState(tx.description || "");
   const [date, setDate] = useState(tx.date || "");
   const [amount, setAmount] = useState(Math.abs(tx.amount || 0).toString());
-  const [paymentSource, setPaymentSource] = useState(tx.payment_source || "");
+  const [chosenSource, setPaymentSource] = useState(tx.payment_source || "");
   const [category, setCategory] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -50,10 +52,8 @@ export default function CreateRecordFromTxDialog({ tx, onCreated, onClose }) {
     queryFn: () => base44.entities.Project.list(),
   });
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["payment-sources"],
-    queryFn: () => base44.entities.PaymentSource.list(),
-  });
+  // The new record takes only a name from the list.
+  const paymentSource = matchPaymentSource(chosenSource, usePaymentSources());
 
   const handleCreate = async () => {
     setSaving(true);
@@ -237,12 +237,7 @@ export default function CreateRecordFromTxDialog({ tx, onCreated, onClose }) {
           {/* Payment source */}
           <div>
             <label className="text-xs font-medium text-gray-500 mb-1 block">Πηγή Πληρωμής</label>
-            <Select value={paymentSource} onValueChange={setPaymentSource}>
-              <SelectTrigger><SelectValue placeholder="Επιλέξτε πηγή..." /></SelectTrigger>
-              <SelectContent>
-                {paymentSources.map(ps => <SelectItem key={ps.id} value={ps.name}>{ps.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <PaymentSourceSelect value={paymentSource} onChange={setPaymentSource} />
           </div>
 
           {recordType !== "payroll" && (

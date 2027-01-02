@@ -1,6 +1,8 @@
+import { isoToEuropean } from "@/lib/dates";
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -86,7 +88,7 @@ function EditRow({ item, index, projects, paymentSources, subcategories, onUpdat
                 {new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(item.amount)}
               </span>
             )}
-            {item.date && <span className="text-xs text-gray-400">{item.date}</span>}
+            {item.date && <span className="text-xs text-gray-400">{isoToEuropean(item.date) || item.date}</span>}
             <Badge className="text-xs border-0" style={{ background: item.done ? "#d1fae5" : "#fee2e2", color: item.done ? "#065f46" : "#991b1b" }}>
               {item.done ? "Αποθηκεύτηκε ✓" : "Αποτυχία"}
             </Badge>
@@ -286,7 +288,7 @@ export default function FailedImports() {
             description: item.description || "",
             date: item.date || new Date().toISOString().split("T")[0],
             amount: Number(item.amount),
-            payment_source: item.payment_source || "",
+            payment_source: matchPaymentSource(item.payment_source, paymentSources),
           });
           newItems[idx] = { ...item, done: true, error: null };
         } catch (err) {

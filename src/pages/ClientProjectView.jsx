@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -75,7 +76,7 @@ export default function ClientProjectView() {
     enabled: !!projectId,
   });
 
-  const { data: projectInvoices = [] } = useQuery({
+  const { data: allInvoices = [] } = useQuery({
     queryKey: ["client-invoices", projectId],
     queryFn: () => base44.entities.Invoice.filter({ project_id: projectId }),
     enabled: !!projectId,
@@ -102,6 +103,9 @@ export default function ClientProjectView() {
     queryFn: () => base44.entities.Income.filter({ project_id: projectId }),
     enabled: !!projectId,
   });
+
+  // Skip invoices that already exist as expense or income records
+  const projectInvoices = openInvoices(allInvoices, expenses, incomes);
 
   const exportPDF = async () => {
     const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0)
@@ -388,7 +392,7 @@ export default function ClientProjectView() {
             </TabsContent>
 
             <TabsContent value="expenses">
-              <ExpenseSummaryBySubcategory expenses={expenses} invoices={projectInvoices} budgetItems={budgetItems} />
+              <ExpenseSummaryBySubcategory expenses={expenses} invoices={allInvoices} budgetItems={budgetItems} />
             </TabsContent>
           </Tabs>
         </motion.div>

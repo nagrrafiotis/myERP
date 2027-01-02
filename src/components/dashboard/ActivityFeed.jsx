@@ -84,7 +84,7 @@ export default function ActivityFeed({ items, isLoading }) {
                       {item.title}
                     </p>
                     <p className="text-xs text-[#676879]">
-                      {format(new Date(item.updated_date), 'MMM d, h:mm a')}
+                      {format(new Date(item.updated_date), 'd MMM, HH:mm')}
                     </p>
                   </div>
                 </motion.div>

@@ -47,6 +47,7 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
+import Accounts from './pages/Accounts';
 import Analytics from './pages/Analytics';
 import Board from './pages/Board';
 import Boards from './pages/Boards';
@@ -68,6 +69,7 @@ import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "Accounts": Accounts,
     "Analytics": Analytics,
     "Board": Board,
     "Boards": Boards,

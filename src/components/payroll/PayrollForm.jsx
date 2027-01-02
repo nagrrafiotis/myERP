@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -57,10 +58,6 @@ export default function PayrollForm({ record, open, onClose, onSubmit }) {
   const [apdFileName, setApdFileName] = useState("");
   const [payslipFileName, setPayslipFileName] = useState("");
 
-  const { data: paymentSources = [] } = useQuery({
-    queryKey: ["payment-sources"],
-    queryFn: () => base44.entities.PaymentSource.list("name"),
-  });
 
   const { data: projects = [] } = useQuery({
     queryKey: ["projects-list"],
@@ -301,13 +298,7 @@ export default function PayrollForm({ record, open, onClose, onSubmit }) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Πηγή Πληρωμής</Label>
-                <Select value={form.payment_source} onValueChange={v => set("payment_source", v)}>
-                  <SelectTrigger><SelectValue placeholder="Επιλέξτε..." /></SelectTrigger>
-                  <SelectContent>
-                    {paymentSources.map(ps => <SelectItem key={ps.id} value={ps.name}>{ps.name}</SelectItem>)}
-                    <SelectItem value="cash">Μετρητά</SelectItem>
-                  </SelectContent>
-                </Select>
+                <PaymentSourceSelect value={form.payment_source} onChange={v => set("payment_source", v)} />
               </div>
               <div>
                 <Label>Τράπεζα</Label>

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { openInvoices } from "@/lib/openInvoices";
+import { VatSplit } from "@/components/shared/Vat";
+import { sumVat } from "@/lib/vat";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { motion } from "framer-motion";
 import TaskBoard from "@/components/tasks/TaskBoard";
@@ -38,7 +41,7 @@ export default function ProjectDetails() {
       .finally(() => setAuthChecking(false));
   }, []);
 
-  const urlParams = new URLSearchParams(window.location.search);
+  const [urlParams] = useSearchParams();
   const projectId = urlParams.get("id");
 
   const [showTaskForm, setShowTaskForm] = useState(false);
@@ -214,6 +217,9 @@ export default function ProjectDetails() {
     completed: tasks.filter(t => t.status === "completed").length,
   };
 
+  // Skip invoices that already exist as expense or income records
+  const unrecordedInvoices = openInvoices(projectInvoices, expenses, projectIncomes);
+
   const subcategoryToPhase = {};
   subcategories.forEach(s => { if (s.phase_id) subcategoryToPhase[s.name] = s.phase_id; });
 
@@ -222,7 +228,7 @@ export default function ProjectDetails() {
     const phaseExpenses = expenses
       .filter(exp => subcatNames.includes(exp.subcategory))
       .reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    const phaseInvoiceExpenses = projectInvoices
+    const phaseInvoiceExpenses = unrecordedInvoices
       .filter(inv => inv.type === "expense" && subcatNames.includes(inv.subcategory))
       .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
     const phaseBudget = budgetItems
@@ -413,7 +419,7 @@ export default function ProjectDetails() {
                 <ProjectPDFReport
                   project={project}
                   expenses={expenses}
-                  invoices={projectInvoices}
+                  invoices={unrecordedInvoices}
                   incomes={projectIncomes}
                   budgetItems={budgetItems}
                 />
@@ -459,12 +465,15 @@ export default function ProjectDetails() {
 
               {/* Income Summary */}
               {(() => {
-                const incomeInvoices = projectInvoices.filter(inv => inv.type === "income");
+                const incomeInvoices = unrecordedInvoices.filter(inv => inv.type === "income");
                 const totalInvoiceIncome = incomeInvoices.reduce((s, inv) => s + (inv.total_amount || 0), 0);
                 const totalDirectIncome = projectIncomes.reduce((s, i) => s + (i.amount || 0), 0);
                 const totalIncome = totalInvoiceIncome + totalDirectIncome;
                 const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0)
-                  + projectInvoices.filter(inv => inv.type === "expense").reduce((s, inv) => s + (inv.total_amount || 0), 0);
+                  + unrecordedInvoices.filter(inv => inv.type === "expense").reduce((s, inv) => s + (inv.total_amount || 0), 0);
+
+                const incomeVat = sumVat([...incomeInvoices, ...projectIncomes]);
+                const expensesVat = sumVat([...expenses, ...unrecordedInvoices.filter(inv => inv.type === "expense")]);
 
                 if (totalIncome === 0 && projectIncomes.length === 0) return null;
 
@@ -507,11 +516,11 @@ export default function ProjectDetails() {
                     <div className="bg-gray-50 border-t border-gray-200 px-5 py-3 flex flex-wrap gap-6 justify-end text-sm">
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">Σύνολο Εξόδων:</span>
-                        <span className="font-bold text-red-600">{formatC(totalExpenses)}</span>
+                        <span className="font-bold text-red-600">{formatC(totalExpenses)}<VatSplit total={totalExpenses} vat={expensesVat} /></span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-gray-500">Σύνολο Εσόδων:</span>
-                        <span className="font-bold text-emerald-600">{formatC(totalIncome)}</span>
+                        <span className="font-bold text-emerald-600">{formatC(totalIncome)}<VatSplit total={totalIncome} vat={incomeVat} /></span>
                       </div>
                       <div className={`flex items-center gap-2 px-3 py-1 rounded-lg ${(totalIncome - totalExpenses) >= 0 ? "bg-emerald-100" : "bg-red-50"}`}>
                         <span className="text-gray-700 font-medium">Καθαρό:</span>

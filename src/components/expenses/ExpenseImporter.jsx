@@ -1,6 +1,8 @@
+import { readSpreadsheet, sheetRows } from "@/lib/readSpreadsheet";
+import { europeanToIso, sheetDateToIso } from "@/lib/dates";
 import React, { useState, useRef, useCallback } from "react";
-import * as XLSX from "xlsx";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applyRules } from "@/lib/categoryRules";
 import { Button } from "@/components/ui/button";
@@ -46,9 +48,9 @@ function parseSpreadsheet(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
       const data = new Uint8Array(e.target.result);
-      const workbook = XLSX.read(data, { type: "array", cellDates: true });
+      const workbook = readSpreadsheet(data);
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+      const rows = sheetRows(sheet);
       resolve(rows);
     };
     reader.onerror = reject;
@@ -68,12 +70,13 @@ function normalizeRow(row) {
   const rawDate = find(["ημερομ", "date", "ημ/"]);
   let date = "";
   if (rawDate instanceof Date) {
-    date = rawDate.toISOString().split("T")[0];
+    date = sheetDateToIso(rawDate);
   } else if (rawDate) {
     // Try to parse dd/mm/yyyy or similar
     const s = String(rawDate).trim();
     const parts = s.split(/[/\-\.]/);
-    if (parts.length === 3) {
+    if (europeanToIso(s)) date = europeanToIso(s);
+    else if (parts.length === 3) {
       const [a, b, c] = parts;
       if (c.length === 4) date = `${c}-${b.padStart(2,"0")}-${a.padStart(2,"0")}`;
       else if (a.length === 4) date = `${a}-${b.padStart(2,"0")}-${c.padStart(2,"0")}`;
@@ -81,7 +84,8 @@ function normalizeRow(row) {
     } else date = s;
   }
   const amountRaw = find(["ποσό", "amount", "αξία", "χρεω", "debit", "credit", "κόστ"]);
-  const amountStr = String(amountRaw).replace(/[€$\s]/g, "").replace(",", ".");
+  const text = String(amountRaw).replace(/[€$\s]/g, "");
+  const amountStr = text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
   const amount = parseFloat(amountStr) || 0;
   return {
     date,
@@ -394,6 +398,7 @@ export default function ExpenseImporter() {
       return {
         ...row,
         project_id: suggestedProject?.id || defaultProjectId,
+        payment_source: matchPaymentSource(row.payment_source, paymentSources),
         amount: Number(row.amount) || 0,
         category: ruleMatch?.category || (CATEGORY_OPTIONS.includes(row.category) ? row.category : "general_expenses"),
         subcategory: ruleMatch?.subcategory || row.subcategory || "",
@@ -482,7 +487,7 @@ export default function ExpenseImporter() {
             description: item.description || "",
             date: item.date || today,
             amount: item.amount,
-            payment_source: item.payment_source || "",
+            payment_source: matchPaymentSource(item.payment_source, paymentSources),
           });
           newItems[idx] = { ...item, imported: true, error: null };
         } catch (err) {

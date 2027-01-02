@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect from "@/components/shared/PaymentSourceSelect";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import ExcelExportButton from "@/components/shared/ExcelExportButton";
 import { exportColumns } from "@/lib/excelExport";
 import ResizableHeader from "@/components/shared/ResizableHeader";
 import { useColumnWidths } from "@/hooks/useColumnWidths";
+import { isExtras } from "@/lib/studies";
 
 const CATEGORIES = [
   "Πωλήσεις", "Υπηρεσίες", "Ενοίκια", "Επενδύσεις", "Επιστροφές", "Λοιπά"
@@ -241,9 +243,9 @@ export default function GeneralIncomeTable() {
                           <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => openEdit(r)}>
                             <Pencil className="w-3.5 h-3.5" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="w-7 h-7 text-red-500 hover:text-red-700" onClick={() => handleDelete(r)}>
+                          {!isExtras(r) && <Button variant="ghost" size="icon" className="w-7 h-7 text-red-500 hover:text-red-700" onClick={() => handleDelete(r)}>
                             <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
+                          </Button>}
                         </div>
                       </td>
                     </motion.tr>
@@ -303,7 +305,7 @@ export default function GeneralIncomeTable() {
                     </a>
                   )}
                   <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => openEdit(r)}><Pencil className="w-3.5 h-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="w-7 h-7 text-red-500 hover:text-red-700" onClick={() => handleDelete(r)}><Trash2 className="w-3.5 h-3.5" /></Button>
+                  {!isExtras(r) && <Button variant="ghost" size="icon" className="w-7 h-7 text-red-500 hover:text-red-700" onClick={() => handleDelete(r)}><Trash2 className="w-3.5 h-3.5" /></Button>}
                 </>
               )}
             />
@@ -317,6 +319,7 @@ export default function GeneralIncomeTable() {
           <DialogHeader>
             <DialogTitle>{editing ? "Επεξεργασία Εσόδου" : "Νέο Γενικό Έσοδο"}</DialogTitle>
           </DialogHeader>
+          {isExtras(editing) && <p className="text-sm text-gray-600">Το ποσό και το έργο έρχονται από τις Προσφορές/Μελέτες και αλλάζουν μόνο εκεί. Εδώ μπορείς να αλλάξεις πηγή πληρωμής, κατηγορία και σημειώσεις.</p>}
           <div className="space-y-3">
             {/* Income type selector */}
             <div>
@@ -390,7 +393,7 @@ export default function GeneralIncomeTable() {
               </div>
               <div>
                 <label className="text-xs font-medium text-gray-500 mb-1 block">Πηγή πληρωμής</label>
-                <Input value={form.payment_source} onChange={e => setForm(f => ({ ...f, payment_source: e.target.value }))} placeholder="Τράπεζα..." />
+                <PaymentSourceSelect value={form.payment_source} onChange={v => setForm(f => ({ ...f, payment_source: v }))} />
               </div>
             </div>
             <div>

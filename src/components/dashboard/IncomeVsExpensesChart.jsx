@@ -1,4 +1,5 @@
 import React from "react";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -56,16 +57,18 @@ export default function IncomeVsExpensesChart() {
     staleTime: 30000,
   });
 
+  // Skip invoices that already exist as Expense/Income records
+  const unrecorded = openInvoices(invoices, expenses, incomes);
+
   const chartData = projects
     .map((project) => {
       const projExpenses = expenses.filter(e => e.project_id === project.id)
         .reduce((s, e) => s + (e.amount || 0), 0);
-      // Only count pending (not yet transferred) invoices — transferred ones already exist as Expense/Income records
-      const projInvExpenses = invoices.filter(inv => inv.project_id === project.id && inv.type === "expense" && inv.status !== "transferred")
+      const projInvExpenses = unrecorded.filter(inv => inv.project_id === project.id && inv.type === "expense")
         .reduce((s, inv) => s + (inv.total_amount || 0), 0);
       const projIncomes = incomes.filter(i => i.project_id === project.id)
         .reduce((s, i) => s + (i.amount || 0), 0);
-      const projInvIncomes = invoices.filter(inv => inv.project_id === project.id && inv.type === "income" && inv.status !== "transferred")
+      const projInvIncomes = unrecorded.filter(inv => inv.project_id === project.id && inv.type === "income")
         .reduce((s, inv) => s + (inv.total_amount || 0), 0);
 
       const totalExpenses = projExpenses + projInvExpenses;

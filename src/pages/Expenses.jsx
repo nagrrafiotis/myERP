@@ -1,5 +1,9 @@
 import React, { useState, useRef } from "react";
+import { openInvoices } from "@/lib/openInvoices";
+import { VatSplit } from "@/components/shared/Vat";
+import { sumVat } from "@/lib/vat";
 import { base44 } from "@/api/base44Client";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -295,6 +299,9 @@ export default function Expenses() {
   const sameSource = (value, filter) =>
     filter === "all" || (value || "").trim().toLowerCase() === filter.toLowerCase();
 
+  // Invoices that do not also exist as expense or income records
+  const unrecordedIds = React.useMemo(() => new Set(openInvoices(invoices, expenses, incomes).map(i => i.id)), [invoices, expenses, incomes]);
+
   const deleteInvoiceMutation = useMutation({
     mutationFn: (id) => base44.entities.Invoice.delete(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["invoices"] }),
@@ -524,7 +531,7 @@ export default function Expenses() {
             payee: row.payee,
             description: row.description,
             amount: row.amount,
-            payment_source: row.payment_source
+            payment_source: matchPaymentSource(row.payment_source, paymentSources)
           };
         });
 
@@ -879,7 +886,7 @@ export default function Expenses() {
                               {(filterInvoiceType === "all" || filterInvoiceType === "expense") && (
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm text-gray-500">Invoices Expenses:</span>
-                                  <span className="font-bold text-red-600">{formatCurrency(filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0))}</span>
+                                  <span className="font-bold text-red-600">{formatCurrency(filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0))}<VatSplit total={filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0)} vat={sumVat(filteredInvoices.filter(i => i.type === "expense"))} /></span>
                                 </div>
                               )}
 <div className="flex items-center gap-2 border-l border-gray-200 pl-6">
@@ -890,7 +897,7 @@ export default function Expenses() {
                                 <span className="text-sm font-semibold">Σύνολο:</span>
                                 <span className="font-bold text-lg">
                                   {formatCurrency(
-                                    filteredInvoices.filter(i => i.type === "expense").reduce((s, i) => s + (i.total_amount || 0), 0) +
+                                    filteredInvoices.filter(i => i.type === "expense" && unrecordedIds.has(i.id)).reduce((s, i) => s + (i.total_amount || 0), 0) +
                                     filteredExpenses.reduce((s, e) => s + (e.amount || 0), 0)
                                   )}
                                 </span>
@@ -898,7 +905,7 @@ export default function Expenses() {
                             </div>
 
                             {/* Breakdown by Phase / Category / Subcategory */}
-                            <InvoiceBreakdown invoices={filteredInvoices} expenses={filteredExpenses} />
+                            <InvoiceBreakdown invoices={filteredInvoices.filter(i => unrecordedIds.has(i.id))} expenses={filteredExpenses} />
                           </div>
                         )}
                       </div>

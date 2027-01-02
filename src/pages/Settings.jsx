@@ -4,13 +4,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Settings as SettingsIcon, Download, Upload, Database, Pencil, Check, X, Palette, RefreshCw, Clock, Settings as SettingsGear, CheckSquare, Square, AlertTriangle, Loader2, Users, Eye } from "lucide-react";
+import { Plus, Trash2, Settings as SettingsIcon, Download, Upload, Pencil, Check, X, Palette, Clock, AlertTriangle, Loader2 } from "lucide-react";
 import ClientAccessManager from "@/components/settings/ClientAccessManager";
+import BackupCard from "@/components/settings/BackupCard";
+import DriveBackupCard from "@/components/settings/DriveBackupCard";
+import { isDemo } from "@/api/supabaseClient";
 import CategoryRulesManager from "@/components/settings/CategoryRulesManager";
 import { format } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 
 const COLOR_OPTIONS = [
@@ -71,7 +73,6 @@ export default function Settings() {
   const [selectedListItems, setSelectedListItems] = useState({});
   const [lastSaved, setLastSaved] = useState(null);
   const [nuking, setNuking] = useState(false);
-  const [fullBackupLoading, setFullBackupLoading] = useState(false);
 
   const markSaved = async () => {
     const now = new Date();
@@ -111,16 +112,6 @@ export default function Settings() {
   const { data: phases = [] } = useQuery({
     queryKey: ["phases"],
     queryFn: () => base44.entities.ProjectPhase.list("order"),
-    staleTime: 300000,
-    refetchOnWindowFocus: false,
-  });
-
-  const { data: googleAccount, refetch: refetchGoogleAccount } = useQuery({
-    queryKey: ["google-account"],
-    queryFn: async () => {
-      const response = await base44.functions.invoke('getGoogleAccountInfo', {});
-      return response.data;
-    },
     staleTime: 300000,
     refetchOnWindowFocus: false,
   });
@@ -310,87 +301,6 @@ export default function Settings() {
     return existingList?.colors?.[option] || "bg-gray-100 text-gray-700";
   };
 
-  const { data: exportData, refetch: refetchExportData } = useQuery({
-    queryKey: ["export-data"],
-    queryFn: async () => {
-      const [projects, tasks, expenses, incomes, contacts, notes] = await Promise.all([
-        base44.entities.Project.list(),
-        base44.entities.Task.list(),
-        base44.entities.Expense.list(),
-        base44.entities.Income.list(),
-        base44.entities.Contact.list(),
-        base44.entities.ConstructionNote.list()
-      ]);
-      return { projects, tasks, expenses, incomes, contacts, notes };
-    },
-    staleTime: 300000,
-    refetchOnWindowFocus: false,
-    enabled: false
-  });
-
-  const exportBackup = async () => {
-    const data = await refetchExportData();
-    const backupData = data.data || exportData;
-    
-    if (!backupData) return;
-
-    const backup = {
-      exported_at: new Date().toISOString(),
-      projects: backupData.projects,
-      tasks: backupData.tasks,
-      expenses: backupData.expenses,
-      incomes: backupData.incomes,
-      contacts: backupData.contacts,
-      notes: backupData.notes,
-      subcategories,
-      payment_sources: paymentSources,
-      dropdown_lists: lists,
-    };
-
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `backup_${new Date().toISOString().split("T")[0]}.json`);
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const importBackup = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const backup = JSON.parse(e.target.result);
-        
-        if (window.confirm("This will restore data from the backup. Existing data will remain. Continue?")) {
-          const promises = [];
-          if (backup.projects) promises.push(...backup.projects.map(p => base44.entities.Project.create(p).catch(() => {})));
-          if (backup.tasks) promises.push(...backup.tasks.map(t => base44.entities.Task.create(t).catch(() => {})));
-          if (backup.expenses) promises.push(...backup.expenses.map(e => base44.entities.Expense.create(e).catch(() => {})));
-          if (backup.incomes) promises.push(...backup.incomes.map(i => base44.entities.Income.create(i).catch(() => {})));
-          if (backup.contacts) promises.push(...backup.contacts.map(c => base44.entities.Contact.create(c).catch(() => {})));
-          if (backup.notes) promises.push(...backup.notes.map(n => base44.entities.ConstructionNote.create(n).catch(() => {})));
-          if (backup.subcategories) promises.push(...backup.subcategories.map(s => base44.entities.Subcategory.create(s).catch(() => {})));
-          if (backup.payment_sources) promises.push(...backup.payment_sources.map(ps => base44.entities.PaymentSource.create(ps).catch(() => {})));
-          
-          await Promise.all(promises);
-          queryClient.invalidateQueries();
-          alert("Backup restored successfully!");
-        }
-      } catch (error) {
-        alert("Failed to restore backup. Please check the file format.");
-      }
-    };
-    reader.readAsText(file);
-  };
-
-
-
   const importSubcategories = async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -457,47 +367,6 @@ export default function Settings() {
     }
   };
 
-  const downloadFullBackup = async () => {
-    setFullBackupLoading(true);
-    const [projects, tasks, expenses, incomes, contacts, notes, payrolls, generalExpenses, generalIncomes, invoices, allPhases, allSubcategories, allPaymentSources, allDropdownLists] = await Promise.all([
-      base44.entities.Project.list(),
-      base44.entities.Task.list(),
-      base44.entities.Expense.list(),
-      base44.entities.Income.list(),
-      base44.entities.Contact.list(),
-      base44.entities.ConstructionNote.list(),
-      base44.entities.Payroll.list(),
-      base44.entities.GeneralExpense.list(),
-      base44.entities.GeneralIncome.list(),
-      base44.entities.Invoice.list(),
-      base44.entities.ProjectPhase.list(),
-      base44.entities.Subcategory.list(),
-      base44.entities.PaymentSource.list(),
-      base44.entities.DropdownList.list(),
-    ]);
-
-    const backup = {
-      exported_at: new Date().toISOString(),
-      projects, tasks, expenses, incomes, contacts, notes,
-      payrolls, generalExpenses, generalIncomes, invoices,
-      phases: allPhases,
-      subcategories: allSubcategories,
-      payment_sources: allPaymentSources,
-      dropdown_lists: allDropdownLists,
-    };
-
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.setAttribute("href", URL.createObjectURL(blob));
-    link.setAttribute("download", `FULL_BACKUP_${new Date().toISOString().split("T")[0]}.json`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    await base44.auth.updateMe({ last_backup_download_date: new Date().toISOString() });
-    refetchUser();
-    setFullBackupLoading(false);
-  };
-
   const nukeAllData = async () => {
     const confirm1 = window.confirm("⚠️ ΠΡΟΣΟΧΗ: Πρόκειται να διαγραφούν ΟΛΑ τα δεδομένα (έργα, έξοδα, εισοδήματα, μισθοδοσία, επαφές, φάσεις, υποκατηγορίες κ.λπ.).\n\nΒεβαιωθείτε ότι έχετε ήδη κατεβάσει backup!\n\nΠατήστε OK για να συνεχίσετε.");
     if (!confirm1) return;
@@ -544,35 +413,6 @@ export default function Settings() {
     alert("Η ολική διαγραφή ολοκληρώθηκε.");
   };
 
-  const restoreFullBackup = async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const backup = JSON.parse(e.target.result);
-      if (!window.confirm("Αυτό θα προσθέσει τα δεδομένα από το backup. Συνέχεια;")) return;
-      const promises = [];
-      if (backup.projects) promises.push(...backup.projects.map(r => base44.entities.Project.create(r).catch(() => {})));
-      if (backup.tasks) promises.push(...backup.tasks.map(r => base44.entities.Task.create(r).catch(() => {})));
-      if (backup.expenses) promises.push(...backup.expenses.map(r => base44.entities.Expense.create(r).catch(() => {})));
-      if (backup.incomes) promises.push(...backup.incomes.map(r => base44.entities.Income.create(r).catch(() => {})));
-      if (backup.contacts) promises.push(...backup.contacts.map(r => base44.entities.Contact.create(r).catch(() => {})));
-      if (backup.notes) promises.push(...backup.notes.map(r => base44.entities.ConstructionNote.create(r).catch(() => {})));
-      if (backup.payrolls) promises.push(...backup.payrolls.map(r => base44.entities.Payroll.create(r).catch(() => {})));
-      if (backup.generalExpenses) promises.push(...backup.generalExpenses.map(r => base44.entities.GeneralExpense.create(r).catch(() => {})));
-      if (backup.generalIncomes) promises.push(...backup.generalIncomes.map(r => base44.entities.GeneralIncome.create(r).catch(() => {})));
-      if (backup.invoices) promises.push(...backup.invoices.map(r => base44.entities.Invoice.create(r).catch(() => {})));
-      if (backup.phases) promises.push(...backup.phases.map(r => base44.entities.ProjectPhase.create(r).catch(() => {})));
-      if (backup.subcategories) promises.push(...backup.subcategories.map(r => base44.entities.Subcategory.create(r).catch(() => {})));
-      if (backup.payment_sources) promises.push(...backup.payment_sources.map(r => base44.entities.PaymentSource.create(r).catch(() => {})));
-      if (backup.dropdown_lists) promises.push(...backup.dropdown_lists.map(r => base44.entities.DropdownList.create(r).catch(() => {})));
-      await Promise.all(promises);
-      queryClient.invalidateQueries();
-      alert("Η επαναφορά ολοκληρώθηκε!");
-    };
-    reader.readAsText(file);
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -597,212 +437,8 @@ export default function Settings() {
           )}
         </div>
 
-        {/* Google Account Connection */}
-        <Card className="bg-white shadow-sm mb-8">
-          <CardHeader className="border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <svg className="w-6 h-6" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              <div>
-                <CardTitle className="text-xl text-[#1e3a5f]">Google Account</CardTitle>
-                <p className="text-sm text-gray-500 mt-1">Manage your connected Google account for Sheets sync</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            {googleAccount?.connected ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="w-12 h-12">
-                      <AvatarImage src={googleAccount.picture} />
-                      <AvatarFallback className="bg-[#4285F4] text-white">
-                        {googleAccount.email?.[0]?.toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="font-medium text-gray-900">{googleAccount.name}</p>
-                      <p className="text-sm text-gray-500">{googleAccount.email}</p>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    onClick={async () => {
-                      if (confirm('Clear spreadsheet data? You can sync again after this. Continue?')) {
-                        try {
-                          await base44.auth.updateMe({
-                            google_sheets_backup_id: null
-                          });
-                          alert('Spreadsheet data cleared. Next sync will create a new spreadsheet.');
-                          refetchUser();
-                        } catch (error) {
-                          alert('Failed to clear data. Please try again.');
-                        }
-                      }
-                    }}
-                    className="border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f] hover:text-white"
-                  >
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Reset Sync
-                  </Button>
-                </div>
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <p className="text-sm text-blue-800">
-                    <strong>Note:</strong> To change which Google account is connected, go to your Base44 Dashboard → Code → Integrations → Google Sheets and reconnect.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="text-center py-4">
-                  <p className="text-gray-500 mb-4">No Google account connected</p>
-                </div>
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                  <p className="text-sm text-amber-800">
-                    <strong>To connect Google Sheets:</strong> Go to your Base44 Dashboard → Code → Integrations → Google Sheets and authorize the connection.
-                  </p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Backup & Restore */}
-        <Card className="bg-white shadow-sm mb-8">
-          <CardHeader className="border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <Database className="w-6 h-6 text-[#1e3a5f]" />
-              <div>
-                <CardTitle className="text-xl text-[#1e3a5f]">Backup & Restore</CardTitle>
-                <p className="text-sm text-gray-500 mt-1">Export your data for safekeeping or import from a backup</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <div className="flex flex-wrap gap-6">
-              <div className="flex flex-col gap-1">
-                <Button
-                  onClick={async () => {
-                    exportBackup();
-                    await base44.auth.updateMe({ last_backup_download_date: new Date().toISOString() });
-                    refetchUser();
-                  }}
-                  className="bg-[#1e3a5f] hover:bg-[#152a45]"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download Full Backup
-                </Button>
-                {currentUser?.last_backup_download_date && (
-                  <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                    <Clock className="w-3 h-3" />
-                    Last used: {format(new Date(currentUser.last_backup_download_date), 'MMM d, yyyy HH:mm')}
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex flex-col gap-1">
-                <label htmlFor="backup-upload">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f] hover:text-white cursor-pointer"
-                    onClick={() => document.getElementById('backup-upload').click()}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Restore from Backup
-                  </Button>
-                </label>
-                <input
-                  id="backup-upload"
-                  type="file"
-                  accept=".json"
-                  className="hidden"
-                  onChange={async (e) => {
-                    await importBackup(e);
-                    await base44.auth.updateMe({ last_backup_restore_date: new Date().toISOString() });
-                    refetchUser();
-                  }}
-                />
-                {currentUser?.last_backup_restore_date && (
-                  <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                    <Clock className="w-3 h-3" />
-                    Last used: {format(new Date(currentUser.last_backup_restore_date), 'MMM d, yyyy HH:mm')}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <Button
-                  onClick={async () => {
-                    try {
-                      const response = await base44.functions.invoke('syncToGoogleSheets', {});
-                      if (response.data.success) {
-                        alert('Data synced successfully! You can now edit the spreadsheet and import changes back.');
-                        window.open(response.data.url, '_blank');
-                        await base44.auth.updateMe({ last_google_sync_date: new Date().toISOString() });
-                        refetchUser();
-                      }
-                    } catch (error) {
-                      alert('Sync failed. Please make sure your Google account is connected.');
-                    }
-                  }}
-                  variant="outline"
-                  className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  1. Sync to Google Sheets
-                </Button>
-                {currentUser?.last_google_sync_date && (
-                  <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                    <Clock className="w-3 h-3" />
-                    Last used: {format(new Date(currentUser.last_google_sync_date), 'MMM d, yyyy HH:mm')}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <Button
-                  onClick={async () => {
-                    if (!currentUser?.last_google_sync_date) {
-                      alert('Please sync to Google Sheets first (click "1. Sync to Google Sheets" button above).');
-                      return;
-                    }
-                    if (confirm('Import data from Google Sheets? New records will be added to your app.')) {
-                      try {
-                        const response = await base44.functions.invoke('importFromGoogleSheets', {});
-                        if (response.data.success) {
-                          alert(`Imported: ${response.data.imported.expenses} expenses, ${response.data.imported.income} income, ${response.data.imported.subcategories} subcategories, ${response.data.imported.paymentSources} payment sources`);
-                          queryClient.invalidateQueries();
-                          await base44.auth.updateMe({ last_google_import_date: new Date().toISOString() });
-                          refetchUser();
-                        } else if (response.data.error) {
-                          alert(`Import failed: ${response.data.error}`);
-                        }
-                      } catch (error) {
-                        alert('Import failed. Please sync to Google Sheets first, then try importing again.');
-                      }
-                    }
-                  }}
-                  variant="outline"
-                  className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  2. Import from Google Sheets
-                </Button>
-                {currentUser?.last_google_import_date && (
-                  <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                    <Clock className="w-3 h-3" />
-                    Last used: {format(new Date(currentUser.last_google_import_date), 'MMM d, yyyy HH:mm')}
-                  </div>
-                )}
-              </div>
-              </div>
-              </CardContent>
-        </Card>
+        {currentUser?.role === "admin" && <BackupCard user={currentUser} onDone={refetchUser} />}
+        {currentUser?.role === "admin" && !isDemo && <DriveBackupCard />}
 
         {/* Expense & Income Lists */}
         <div className="mb-8">
@@ -812,7 +448,7 @@ export default function Settings() {
             {/* Project Phases */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Project Phases</CardTitle>
                   {phases.length > 0 && (
                     <div className="flex items-center gap-2">
@@ -854,7 +490,7 @@ export default function Settings() {
                   {phases.map((phase) => (
                     <div
                       key={phase.id}
-                      className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                      className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                     >
                       <Checkbox
                         checked={selectedPhases.includes(phase.id)}
@@ -970,7 +606,7 @@ export default function Settings() {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     placeholder="Phase name..."
                     value={newPhase.name}
@@ -1003,9 +639,9 @@ export default function Settings() {
             {/* Subcategories */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Expense Subcategories</CardTitle>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {subcategories.length > 0 && (
                       <>
                         <Button
@@ -1113,12 +749,12 @@ export default function Settings() {
               </CardHeader>
               <CardContent className="pt-4">
                 <div className="space-y-2 mb-4 max-h-64 overflow-y-auto">
-                 {[...subcategories].sort((a, b) => a.name.localeCompare(b.name)).map((subcat) => {
+                 {[...subcategories].sort((a, b) => (a.name || "").localeCompare(b.name || "", "el")).map((subcat) => {
                   const phase = phases.find(p => p.id === subcat.phase_id);
                   return (
                   <div
                     key={subcat.id}
-                    className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                    className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                   >
                     <Checkbox
                       checked={selectedSubcategories.includes(subcat.id)}
@@ -1217,7 +853,7 @@ export default function Settings() {
                   </div>
                 );})}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <Input
                       placeholder="Add subcategory..."
                       value={newSubcategory.name}
@@ -1249,9 +885,9 @@ export default function Settings() {
             {/* Payment Sources */}
             <Card className="bg-white shadow-sm">
               <CardHeader className="border-b border-gray-100">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <CardTitle className="text-lg text-[#1e3a5f]">Payment Sources</CardTitle>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {paymentSources.length > 0 && (
                       <>
                         <Button
@@ -1334,7 +970,7 @@ export default function Settings() {
                   {paymentSources.map((ps) => (
                     <div
                       key={ps.id}
-                      className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                      className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                     >
                       <Checkbox
                         checked={selectedPaymentSources.includes(ps.id)}
@@ -1403,7 +1039,7 @@ export default function Settings() {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Input
                     placeholder="Add payment source..."
                     value={newItems.paymentSources || ""}
@@ -1449,39 +1085,12 @@ export default function Settings() {
               <AlertTriangle className="w-6 h-6 text-red-600" />
               <div>
                 <CardTitle className="text-xl text-red-600">Danger Zone</CardTitle>
-                <p className="text-sm text-gray-500 mt-1">Ολικό backup και ολική διαγραφή δεδομένων</p>
+                <p className="text-sm text-gray-500 mt-1">Ολική διαγραφή δεδομένων</p>
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-6">
             <div className="flex flex-wrap gap-4 items-start">
-              {/* Full Backup */}
-              <div className="flex flex-col gap-1">
-                <Button
-                  onClick={downloadFullBackup}
-                  disabled={fullBackupLoading}
-                  className="bg-[#1e3a5f] hover:bg-[#152a45]"
-                >
-                  {fullBackupLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-                  {fullBackupLoading ? "Αποθήκευση..." : "Αποθήκευση Όλων (Full Backup)"}
-                </Button>
-                <p className="text-xs text-gray-400">Κατεβάζει backup με ΟΛΑ τα δεδομένα</p>
-              </div>
-
-              {/* Restore Full Backup */}
-              <div className="flex flex-col gap-1">
-                <Button
-                  variant="outline"
-                  className="border-green-600 text-green-600 hover:bg-green-600 hover:text-white"
-                  onClick={() => document.getElementById('full-backup-restore').click()}
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Ολική Επαναφορά από Backup
-                </Button>
-                <input id="full-backup-restore" type="file" accept=".json" className="hidden" onChange={restoreFullBackup} />
-                <p className="text-xs text-gray-400">Επαναφέρει δεδομένα από full backup αρχείο</p>
-              </div>
-
               {/* Nuke */}
               <div className="flex flex-col gap-1 ml-auto">
                 <Button
@@ -1509,7 +1118,7 @@ export default function Settings() {
             return (
               <Card key={listName} className="bg-white shadow-sm">
                 <CardHeader className="border-b border-gray-100">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap gap-2 items-center justify-between">
                     <CardTitle className="text-lg text-[#1e3a5f]">
                       {LIST_LABELS[listName]}
                     </CardTitle>
@@ -1560,7 +1169,7 @@ export default function Settings() {
                     {listData.options.map((option, idx) => (
                       <div
                         key={idx}
-                        className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg group"
+                        className="flex flex-wrap items-center gap-2 p-2 bg-gray-50 rounded-lg group"
                       >
                         <Checkbox
                           checked={selectedItems.includes(option)}
@@ -1666,7 +1275,7 @@ export default function Settings() {
                     ))}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Input
                       placeholder="Add new option..."
                       value={newItems[listName] || ""}

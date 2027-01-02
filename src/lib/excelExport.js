@@ -65,6 +65,7 @@ export const exportColumns = {
     { key: "payee", label: "Δικαιούχος" },
     { key: "partner", label: "Εταίρος (Cash)" },
     { key: "amount", label: "Ποσό (€)", format: fmtMoney },
+    { key: "vat_amount", label: "από αυτό ΦΠΑ (€)", format: fmtMoney },
     { key: "payment_source", label: "Πηγή Πληρωμής" },
     { key: "date", label: "Ημ/νία", format: fmtDate },
     { key: "notes", label: "Σημειώσεις" },

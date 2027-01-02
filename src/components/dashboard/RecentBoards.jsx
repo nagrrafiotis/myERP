@@ -101,7 +101,7 @@ export default function RecentBoards({ boards, isLoading, onCreateBoard }) {
                           {board.title}
                         </h4>
                         <p className="text-sm text-[#676879] mt-1">
-                          Updated {format(new Date(board.updated_date), 'MMM d, yyyy')}
+                          Updated {format(new Date(board.updated_date), 'd MMM yyyy')}
                         </p>
                       </div>
                       

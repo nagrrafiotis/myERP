@@ -12,10 +12,8 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { MoreHorizontal, TrendingUp, CalendarIcon } from "lucide-react";
+import { MoreHorizontal, TrendingUp } from "lucide-react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { base44 } from "@/api/base44Client";
@@ -133,18 +131,7 @@ export default function IncomeTable({ incomes, projects, contacts = [], onEdit, 
                 {/* Date */}
                 <TableCell className="font-medium text-gray-600 cursor-pointer" onClick={(e) => startEdit(income.id, 'date', e)}>
                   {isEditing(income.id, 'date') ? (
-                    <Popover open onOpenChange={(open) => !open && setEditingCell(null)}>
-                      <PopoverTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-7 text-xs px-2">
-                          <CalendarIcon className="w-3 h-3 mr-1" />
-                          {income.date ? format(new Date(income.date), "dd/MM/yy") : "Pick"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar mode="single" selected={income.date ? new Date(income.date) : undefined}
-                          onSelect={(d) => handleUpdate(income.id, 'date', d?.toISOString())} />
-                      </PopoverContent>
-                    </Popover>
+                    <Input type="date" autoFocus className="h-7 text-xs md:text-xs" value={income.date || ""} onChange={(e) => e.target.value && handleUpdate(income.id, 'date', e.target.value)} onBlur={() => setEditingCell(null)} />
                   ) : (
                     <span className="hover:text-[#1e3a5f] hover:underline decoration-dotted">
                       {income.date ? format(new Date(income.date), "dd/MM/yy") : "—"}

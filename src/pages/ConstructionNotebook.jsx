@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import {
@@ -144,7 +143,7 @@ export default function ConstructionNotebook() {
 
     setLoadingWeather(true);
     try {
-      const selectedDate = format(new Date(formData.date), "MMMM d, yyyy");
+      const selectedDate = format(new Date(formData.date), "d MMMM yyyy");
       const response = await base44.integrations.Core.InvokeLLM({
         prompt: `Get weather data for ${project.address} on ${selectedDate}. Return temperature, condition (sunny/cloudy/rainy/etc), and a brief description. If this is a past date, provide historical weather data. If this is today or future, provide current or forecasted weather.`,
         add_context_from_internet: true,
@@ -324,7 +323,7 @@ export default function ConstructionNotebook() {
   return (
     <div className="min-h-screen bg-[#fafafa] p-6">
       <div className="max-w-[1600px] mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-[#1e3a5f]">Construction Notebook</h1>
             <p className="text-gray-500 mt-1">Daily site logs and observations</p>
@@ -400,7 +399,7 @@ export default function ConstructionNotebook() {
                           <div className="flex-1">
                             <CardTitle className="text-[#1e3a5f]">{project?.name || "Unknown Project"}</CardTitle>
                             <p className="text-sm text-gray-500 mt-1">
-                              {format(new Date(note.date), "EEEE, MMMM d, yyyy")}
+                              {format(new Date(note.date), "EEEE, d MMMM yyyy")}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -656,21 +655,7 @@ export default function ConstructionNotebook() {
 
               <div>
                 <Label>Date *</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full mt-1.5 justify-start">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {formData.date ? format(new Date(formData.date), "PPP") : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={formData.date ? new Date(formData.date) : undefined}
-                      onSelect={(date) => setFormData({ ...formData, date: format(date, "yyyy-MM-dd") })}
-                    />
-                  </PopoverContent>
-                </Popover>
+                <Input type="date" required className="mt-1.5" value={formData.date || ""} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
               </div>
             </div>
 

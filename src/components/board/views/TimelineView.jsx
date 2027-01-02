@@ -61,7 +61,7 @@ const TimelineItemBar = ({ item, board, startDate, endDate, timelineStartDate, z
         backgroundColor: barColor,
         opacity: 0.9
       }}
-      title={`${item.title} (${format(displayStart, 'MMM d')} - ${format(displayEnd, 'MMM d')})`}
+      title={`${item.title} (${format(displayStart, 'd MMM')} - ${format(displayEnd, 'd MMM')})`}
     >
       {item.title}
     </div>
@@ -121,8 +121,8 @@ export default function TimelineView({ board, items }) {
   };
   
   const getHeaderLabel = () => {
-    if (zoomLevel === 'day') return `${format(timelineStartDate, 'MMM d')} - ${format(timelineEndDate, 'MMM d, yyyy')}`;
-    if (zoomLevel === 'week') return `Week of ${format(timelineStartDate, 'MMM d, yyyy')}`;
+    if (zoomLevel === 'day') return `${format(timelineStartDate, 'd MMM')} - ${format(timelineEndDate, 'd MMM yyyy')}`;
+    if (zoomLevel === 'week') return `Week of ${format(timelineStartDate, 'd MMM yyyy')}`;
     return format(currentDate, 'MMMM yyyy');
   };
 

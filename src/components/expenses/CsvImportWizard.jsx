@@ -1,6 +1,9 @@
+import { readSpreadsheet, sheetRows } from "@/lib/readSpreadsheet";
+import { europeanToIso, sheetDateToIso } from "@/lib/dates";
 import React, { useState, useRef, useCallback } from "react";
-import * as XLSX from "xlsx";
 import { base44 } from "@/api/base44Client";
+import PaymentSourceSelect, { usePaymentSources } from "@/components/shared/PaymentSourceSelect";
+import { matchPaymentSource } from "@/lib/paymentSources";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { applyRules } from "@/lib/categoryRules";
 import { Button } from "@/components/ui/button";
@@ -38,8 +41,10 @@ const fmt = (v) => new Intl.NumberFormat("el-GR", { style: "currency", currency:
 
 function parseDate(raw) {
   if (!raw) return "";
-  if (raw instanceof Date) return raw.toISOString().split("T")[0];
+  if (raw instanceof Date) return sheetDateToIso(raw);
   const s = String(raw).trim();
+  const european = europeanToIso(s);
+  if (european) return european;
   const parts = s.split(/[/\-\.]/);
   if (parts.length === 3) {
     const [a, b, c] = parts.map(p => p.trim());
@@ -88,9 +93,9 @@ function StepUpload({ onParsed, useAI, onToggleAI, aiProgress }) {
     const reader = new FileReader();
     reader.onload = async (e) => {
       const data = new Uint8Array(e.target.result);
-      const wb = XLSX.read(data, { type: "array", cellDates: true });
+      const wb = readSpreadsheet(data);
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+      const rows = sheetRows(sheet);
       const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
       await onParsed({ rows, headers, fileName: file.name });
       setLoading(false);
@@ -273,14 +278,14 @@ function StepReview({ mapped, projects, onBack, onImport, importing, importedCou
           >
             <div className="flex items-center gap-2">
               <Checkbox checked={!row.skip && !row.imported} onCheckedChange={() => toggle(i)} disabled={row.imported} className="shrink-0" />
-              <div className="flex-1 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+              <div className="flex-1 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
                 {/* Date */}
-                <input
+                <Input
                   type="date"
                   value={row.date || today}
                   onChange={e => updateField(i, "date", e.target.value)}
                   disabled={row.skip || row.imported}
-                  className="border border-gray-200 rounded px-2 py-1 text-xs bg-white disabled:opacity-40 col-span-1"
+                  className="h-auto border-gray-200 rounded pl-2 py-0.5 text-xs md:text-xs bg-white shadow-none col-span-1"
                 />
                 {/* Project */}
                 <Select value={row.project_id || ""} onValueChange={v => updateField(i, "project_id", v)} disabled={row.skip || row.imported}>
@@ -315,6 +320,14 @@ function StepReview({ mapped, projects, onBack, onImport, importing, importedCou
                   placeholder="Περιγραφή"
                   disabled={row.skip || row.imported}
                   className="border border-gray-200 rounded px-2 py-1 text-xs bg-white disabled:opacity-40 col-span-1 lg:col-span-2"
+                />
+                {/* Payment source */}
+                <PaymentSourceSelect
+                  value={row.payment_source}
+                  onChange={v => updateField(i, "payment_source", v)}
+                  emptyLabel={row.source_in_file && !row.payment_source ? `Πηγή; (στο αρχείο: ${row.source_in_file})` : "Πηγή πληρωμής"}
+                  disabled={row.skip || row.imported}
+                  className="h-7 px-1 text-xs"
                 />
                 {/* Amount */}
                 <input
@@ -385,6 +398,12 @@ export default function CsvImportWizard({ onDone }) {
   const { data: projects = [] } = useQuery({ queryKey: ["projects"], queryFn: () => base44.entities.Project.list("-created_date") });
   const { data: categoryRules = [] } = useQuery({ queryKey: ["category-rules"], queryFn: () => base44.entities.CategoryRule.list("-priority"), staleTime: 60000 });
 
+  const paymentSources = usePaymentSources();
+  const fileSource = (v) => {
+    const source_in_file = String(v || "").trim();
+    return { source_in_file, payment_source: matchPaymentSource(source_in_file, paymentSources) };
+  };
+
   const createMutation = useMutation({
     mutationFn: (data) => base44.entities.Expense.create(data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["expenses"] }),
@@ -421,7 +440,7 @@ export default function CsvImportWizard({ onDone }) {
           amount,
           category: ruleMatch?.category || (validCats.includes(r.category) ? r.category : "general_expenses"),
           subcategory: ruleMatch?.subcategory || String(r.subcategory || "").trim(),
-          payment_source: String(r.payment_source || "").trim(),
+          ...fileSource(r.payment_source),
           project_id: proj?.id || defaultProject,
           autoCategory: ruleMatch ? `${ruleMatch.category}` : null,
           skip: false,
@@ -461,7 +480,7 @@ export default function CsvImportWizard({ onDone }) {
         amount,
         category,
         subcategory: ruleMatch?.subcategory || String(get("subcategory") || "").trim(),
-        payment_source: String(get("payment_source") || "").trim(),
+        ...fileSource(get("payment_source")),
         project_id: defaultProject,
         autoCategory: ruleMatch ? `${ruleMatch.category}` : null,
         skip: amount === 0 && !payee, // skip empty rows

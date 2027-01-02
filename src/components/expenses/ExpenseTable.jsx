@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
+import { VatSplit } from "@/components/shared/Vat";
+import { vatOf, sumVat } from "@/lib/vat";
 import { motion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,10 +17,8 @@ import {
 import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { MoreHorizontal, Users, Wrench, Package, Truck, Receipt, Layers, CalendarIcon } from "lucide-react";
+import { MoreHorizontal, Users, Wrench, Package, Truck, Receipt, Layers } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useColumnWidths } from "@/hooks/useColumnWidths";
 import ResizableHeader from "@/components/shared/ResizableHeader";
@@ -159,18 +159,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
 
                   <TableCell className="font-medium text-gray-600 cursor-pointer" onClick={(e) => startEdit(expense.id, 'date', e)}>
                     {isEditing(expense.id, 'date') ? (
-                      <Popover open onOpenChange={(open) => !open && setEditingCell(null)}>
-                        <PopoverTrigger asChild>
-                          <Button variant="outline" size="sm" className="h-7 text-xs px-2">
-                            <CalendarIcon className="w-3 h-3 mr-1" />
-                            {expense.date ? format(new Date(expense.date), "dd/MM/yy") : "Pick"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar mode="single" selected={expense.date ? new Date(expense.date) : undefined}
-                            onSelect={(d) => handleUpdate(expense.id, 'date', d?.toISOString())} />
-                        </PopoverContent>
-                      </Popover>
+                      <Input type="date" autoFocus className="h-7 text-xs md:text-xs" value={expense.date || ""} onChange={(e) => e.target.value && handleUpdate(expense.id, 'date', e.target.value)} onBlur={() => setEditingCell(null)} />
                     ) : (
                       <span className="hover:text-[#1e3a5f] hover:underline decoration-dotted">
                         {expense.date ? format(new Date(expense.date), "dd/MM/yy") : "—"}
@@ -204,7 +193,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                       <SearchableSelect
                         value={expense.subcategory || ""}
                         onValueChange={(v) => handleUpdate(expense.id, 'subcategory', v)}
-                        items={[...subcategories].sort((a, b) => a.name.localeCompare(b.name)).map(s => ({ value: s.name, label: s.name }))}
+                        items={[...subcategories].sort((a, b) => (a.name || "").localeCompare(b.name || "", "el")).map(s => ({ value: s.name, label: s.name }))}
                         placeholder="Subcategory"
                         triggerClassName="h-7 text-xs min-w-[120px]"
                       />
@@ -289,7 +278,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
                         <InlineNumber value={expense.amount} onSave={(v) => handleUpdate(expense.id, 'amount', v)} />
                       </div>
                     ) : (
-                      <span className="hover:text-[#c9a962] hover:underline decoration-dotted">{formatCurrency(expense.amount)}</span>
+                      <span className="hover:text-[#c9a962] hover:underline decoration-dotted">{formatCurrency(expense.amount)}<VatSplit total={expense.amount} vat={vatOf(expense)} /></span>
                     )}
                   </TableCell>
 
@@ -311,7 +300,7 @@ export default function ExpenseTable({ expenses, projects, contacts = [], onEdit
             })}
             <TableRow className="bg-gray-50 border-t-2 border-gray-200">
               <TableCell colSpan={showProject ? 9 : 8} className="text-right font-bold text-gray-900">Total</TableCell>
-              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg sticky right-10 z-10 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}</TableCell>
+              <TableCell className="text-right font-bold text-[#1e3a5f] text-lg sticky right-10 z-10 bg-gray-50 shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">{formatCurrency(expenses.reduce((sum, e) => sum + (e.amount || 0), 0))}<VatSplit total={expenses.reduce((sum, e) => sum + (e.amount || 0), 0)} vat={sumVat(expenses)} /></TableCell>
               <TableCell className="sticky right-0 z-10 bg-gray-50" />
             </TableRow>
           </TableBody>

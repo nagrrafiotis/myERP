@@ -1,17 +1,31 @@
-import { createClient } from '@base44/sdk';
-import { appParams } from '@/lib/app-params';
-import { attachUndo } from '@/lib/entityUndoWrapper';
+// Same shape as the old Base44 client, so the screens did not have to change.
+// Everything behind it now runs on Supabase.
+import { attachUndo } from "@/lib/entityUndoWrapper";
+import { entities } from "./entities";
+import { auth } from "./auth";
+import { uploadFile } from "./files";
+import { isDemo } from "./supabaseClient";
 
-const { appId, serverUrl, token, functionsVersion } = appParams;
+const notYet = (what) => async () => {
+  throw new Error(`${what} δεν έχει συνδεθεί ακόμα στη νέα έκδοση.`);
+};
+const upload = ({ file }) => (isDemo ? { file_url: URL.createObjectURL(file) } : uploadFile(file));
+const scan = notYet("Το σκανάρισμα με AI");
 
-//Create a client with authentication required
-export const base44 = createClient({
-  appId,
-  serverUrl,
-  token,
-  functionsVersion,
-  requiresAuth: false
-});
+export const base44 = {
+  entities,
+  auth,
+  integrations: {
+    Core: {
+      UploadFile: async (args) => upload(args),
+      UploadPublicFile: async (args) => upload(args),
+      InvokeLLM: scan,
+      ExtractDataFromUploadedFile: scan,
+    },
+  },
+  functions: {
+    invoke: async (name) => (name === "getGoogleAccountInfo" ? { data: { connected: false } } : notYet("Η σύνδεση με το Google")()),
+  },
+};
 
-// Attach global undo recording to all entity mutations (create/update/delete/...)
 attachUndo(base44);

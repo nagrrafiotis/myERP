@@ -116,7 +116,7 @@ export default function CalendarModal({ isOpen, onClose }) {
 
           <div className="grid grid-cols-7 gap-2">
             {/* Calendar Grid */}
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
               <div key={day} className="p-2 text-center text-sm font-medium text-[#676879]">
                 {day}
               </div>
@@ -130,6 +130,7 @@ export default function CalendarModal({ isOpen, onClose }) {
               return (
                 <motion.div
                   key={date.toISOString()}
+                  style={index === 0 ? { gridColumnStart: ((date.getDay() + 6) % 7) + 1 } : undefined}
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: index * 0.01 }}
@@ -190,7 +191,7 @@ export default function CalendarModal({ isOpen, onClose }) {
             <div className="mt-6 p-4 bg-[#F5F6F8] rounded-xl">
               <h4 className="font-bold text-[#323338] mb-3 flex items-center gap-2">
                 <Clock className="w-4 h-4" />
-                {format(selectedDate, 'EEEE, MMMM d, yyyy')} ({selectedDateItems.length} tasks)
+                {format(selectedDate, 'EEEE, d MMMM yyyy')} ({selectedDateItems.length} tasks)
               </h4>
               <div className="space-y-2">
                 {selectedDateItems.map(item => {

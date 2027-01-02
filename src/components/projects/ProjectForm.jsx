@@ -16,10 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { format } from "date-fns";
-import { CalendarIcon, X, Upload, Image as ImageIcon } from "lucide-react";
+import { X, Upload, Image as ImageIcon } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
 export default function ProjectForm({ project, open, onClose, onSubmit }) {
@@ -285,48 +282,12 @@ export default function ProjectForm({ project, open, onClose, onSubmit }) {
 
             <div>
               <Label>Start Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full mt-1.5 justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.start_date ? format(new Date(formData.start_date), "PPP") : "Select date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.start_date ? new Date(formData.start_date) : undefined}
-                    onSelect={(date) => setFormData({ ...formData, start_date: date?.toISOString() })}
-                    captionLayout="dropdown-buttons"
-                    fromYear={2020}
-                    toYear={2035}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" className="mt-1.5" value={formData.start_date || ""} onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} />
             </div>
 
             <div>
               <Label>Target Completion</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full mt-1.5 justify-start font-normal">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.target_completion
-                      ? format(new Date(formData.target_completion), "PPP")
-                      : "Select date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.target_completion ? new Date(formData.target_completion) : undefined}
-                    onSelect={(date) => setFormData({ ...formData, target_completion: date?.toISOString() })}
-                    captionLayout="dropdown-buttons"
-                    fromYear={2020}
-                    toYear={2035}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input type="date" className="mt-1.5" value={formData.target_completion || ""} onChange={(e) => setFormData({ ...formData, target_completion: e.target.value })} />
             </div>
 
             {project && (

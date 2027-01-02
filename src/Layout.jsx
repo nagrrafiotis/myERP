@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { isBackupDue } from "@/lib/backupDue";
 import { createPageUrl } from "@/utils";
 import { base44 } from "@/api/base44Client";
 import { useQuery } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ import {
   Upload,
   FileText,
   Clock,
+  Wallet,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -45,6 +47,7 @@ const navItems = [
   { name: "Notebook", icon: Calendar, page: "ConstructionNotebook" },
   { name: "Project Finances", icon: Receipt, page: "Expenses" },
   { name: "Company Finances", icon: Users, page: "Payroll" },
+  { name: "Cash & Bank", icon: Wallet, page: "Accounts", adminOnly: true },
   { name: "Financial Overview", icon: DollarSign, page: "FinancialOverview" },
   { name: "Contacts", icon: Users, page: "Contacts" },
   { name: "Settings", icon: Settings, page: "Settings" },
@@ -71,6 +74,7 @@ export default function Layout({ children, currentPageName }) {
     }
   }, [user?.role, currentPageName]);
 
+  const menu = navItems.filter((item) => !item.adminOnly || user?.role === "admin");
   const isClient = user?.role === "client";
 
   useEffect(() => {
@@ -197,8 +201,8 @@ export default function Layout({ children, currentPageName }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
-          {navItems.map((item) => {
+        <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
+          {menu.map((item) => {
             const isActive = currentPageName === item.page;
             return (
               <div key={item.page}>
@@ -213,7 +217,7 @@ export default function Layout({ children, currentPageName }) {
                   <item.icon className="w-5 h-5" />
                   <span className="font-medium">{item.name}</span>
                 </Link>
-                {item.page === "Settings" && (user?.last_settings_saved_date || user?.last_backup_download_date) && (
+                {item.page === "Settings" && (user?.last_settings_saved_date || user?.role === "admin") && (
                   <div className="px-4 pb-1 space-y-0.5">
                     {user?.last_settings_saved_date && (
                       <div className="flex items-center gap-1 text-[10px] text-gray-400">
@@ -221,10 +225,10 @@ export default function Layout({ children, currentPageName }) {
                         <span>Saved: {format(new Date(user.last_settings_saved_date), 'dd/MM HH:mm')}</span>
                       </div>
                     )}
-                    {user?.last_backup_download_date && (
-                      <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                    {user?.role === "admin" && (
+                      <div className={`flex items-center gap-1 text-[10px] ${isBackupDue(user) ? "text-amber-700 font-medium" : "text-gray-400"}`}>
                         <Clock className="w-2.5 h-2.5 shrink-0" />
-                        <span>Backup: {format(new Date(user.last_backup_download_date), 'dd/MM HH:mm')}</span>
+                        <span>Backup: {user.last_backup_download_date ? format(new Date(user.last_backup_download_date), 'dd/MM HH:mm') : "κανένα ακόμα"}</span>
                       </div>
                     )}
                   </div>
@@ -303,8 +307,8 @@ export default function Layout({ children, currentPageName }) {
                 </button>
               </div>
 
-              <nav className="p-4 space-y-1">
-                {navItems.map((item) => {
+              <nav className="p-4 pb-24 space-y-1 h-[calc(100dvh-5rem)] overflow-y-auto">
+                {menu.map((item) => {
                   const isActive = currentPageName === item.page;
                   return (
                     <Link

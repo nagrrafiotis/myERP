@@ -1,3 +1,4 @@
+import { isoToEuropean } from "@/lib/dates";
 import React, { useState, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -119,7 +120,7 @@ export default function ScanWorkDaysDialog({ projectId, onClose }) {
         {status === "preview" && extracted && (
           <div className="space-y-4">
             <div className="bg-gray-50 rounded-xl p-4 grid grid-cols-2 gap-3 text-sm">
-              <div><span className="text-gray-500">Ημερομηνία:</span> <span className="font-medium">{extracted.date}</span></div>
+              <div><span className="text-gray-500">Ημερομηνία:</span> <span className="font-medium">{isoToEuropean(extracted.date) || extracted.date}</span></div>
               <div><span className="text-gray-500">Αρ. Πρωτ.:</span> <span className="font-medium">{extracted.protocol_number}</span></div>
               <div><span className="text-gray-500">ΑΜ Έργου:</span> <span className="font-medium">{extracted.project_registry_number}</span></div>
               <div><span className="text-gray-500">Κύριος Έργου:</span> <span className="font-medium">{extracted.project_owner}</span></div>

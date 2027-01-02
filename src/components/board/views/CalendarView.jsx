@@ -87,7 +87,7 @@ export default function CalendarView({ board, items, onUpdateItem, onDeleteItem 
   };
 
   const renderDays = () => {
-    const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     return (
       <div className="grid grid-cols-7 text-center text-xs font-medium text-[#676879] mb-2">
         {daysOfWeek.map(day => <div key={day} className="py-2 border-b">{day}</div>)}
@@ -98,8 +98,8 @@ export default function CalendarView({ board, items, onUpdateItem, onDeleteItem 
   const renderCells = () => {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(monthStart);
-    const startDate = startOfWeek(monthStart);
-    const endDate = endOfWeek(monthEnd);
+    const startDate = startOfWeek(monthStart, { weekStartsOn: 1 });
+    const endDate = endOfWeek(monthEnd, { weekStartsOn: 1 });
 
     const days = eachDayOfInterval({ start: startDate, end: endDate });
     const today = new Date();

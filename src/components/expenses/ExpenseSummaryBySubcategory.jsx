@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { openInvoices } from "@/lib/openInvoices";
 import { base44 } from "@/api/base44Client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,7 @@ export default function ExpenseSummaryBySubcategory({ expenses = [], invoices = 
     queryFn: () => base44.entities.ProjectPhase.list("order"),
   });
 
-  const projectInvoices = invoices.filter(inv => inv.type === "expense");
+  const projectInvoices = openInvoices(invoices.filter(inv => inv.type === "expense"), expenses);
 
   if (expenses.length === 0 && projectInvoices.length === 0) {
     return (
